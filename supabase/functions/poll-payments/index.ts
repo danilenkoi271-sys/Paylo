@@ -14,12 +14,24 @@ async function processInvoice(inv: InvoiceRow): Promise<"paid" | "expired" | "pe
   try {
     const match = await findSolPayment(inv);
     if (match) {
-      const { error } = await db().from("invoices").update({
-        status: "paid", paid_at: new Date().toISOString(), tx_hash: match.txHash, check_failures: 0,
-      }).eq("id", inv.id).eq("status", "pending");
-      // 23505 = this tx already paid another invoice (unique tx_hash): ignore it and keep waiting.
-      if (!error) return "paid";
-      if (error.code !== "23505") throw new Error(error.message);
+      if (!match.tolerant) {
+        const { error } = await db().from("invoices").update({
+          status: "paid", paid_at: new Date().toISOString(), tx_hash: match.txHash,
+          amount_received_base: match.received.toString(), check_failures: 0,
+        }).eq("id", inv.id).eq("status", "pending");
+        // 23505 = this tx already paid another invoice (unique tx_hash): ignore it and keep waiting.
+        if (!error) return "paid";
+        if (error.code !== "23505") throw new Error(error.message);
+      } else {
+        // Slight overpayment: accepted only if no other locked, unexpired invoice waits on this address.
+        // The check and the update happen atomically inside mark_paid_sole_invoice.
+        const { data: done, error } = await db().rpc("mark_paid_sole_invoice", {
+          p_invoice: inv.id, p_tx: match.txHash, p_received: match.received.toString(),
+        });
+        if (!error && done === true) return "paid";
+        if (error && error.code !== "23505") throw new Error(error.message);
+        console.log(`tolerant payment ${match.txHash} not applied to ${inv.id}: another invoice is waiting on the same address`);
+      }
     }
     // No payment. If the lock window is over, this was the final check: expire.
     if (new Date(inv.expires_at).getTime() <= Date.now()) {

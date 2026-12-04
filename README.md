@@ -14,7 +14,9 @@ Stack: React 18 + Vite + TypeScript, Supabase (Postgres + Edge Functions + pg_cr
 6. On a match the invoice becomes `paid` and the checkout redirects to `success_url?invoice_id=…`. **The merchant must not trust that redirect**: call `GET /invoice-status?id=…` and check `status === "paid"`.
 
 ### Unique-amount ("dust") matching
-Each locked amount gets a small random extra (≤ 99,999 lamports, about $0.007) so concurrent invoices to one address stay distinguishable. A partial unique index guarantees no two live invoices share (address, amount). A payment matches only if the **exact** lamport amount arrives, and the sender must be a different wallet from the receiver (a self-send nets zero). Wrong or rounded amounts are not auto-matched.
+Each locked amount gets a small random extra (≤ 99,999 lamports, about $0.007) so concurrent invoices to one address stay distinguishable. A partial unique index guarantees no two live invoices share (address, amount). An exact lamport match always wins. The sender must be a different wallet from the receiver (a self-send nets zero).
+
+**Small overpayment tolerance:** a payment that is *above* the locked amount by at most `TOLERANCE_USD_CENTS` (default 10 cents, converted at the invoice's locked price) is also accepted, but only when it is the sole locked, unexpired invoice waiting on that address and the transaction landed within `TOLERANCE_SLACK_SECONDS` (120) of the lock. The check and the update are atomic (`mark_paid_sole_invoice`). Underpayments never match. A transaction that already paid one invoice can never pay another. The amount actually received is stored in `invoices.amount_received_base`. Caveat: the sender is not verified, so any deposit to that address in the window that lands in the range counts while the invoice is the only one waiting.
 
 ## Layout
 
@@ -23,6 +25,7 @@ supabase/migrations/0001_schema.sql   tables, enums, constraints, unique indexes
 supabase/migrations/0002_rls.sql      RLS + claim_due_invoices()
 supabase/migrations/0003_cron.sql     pg_cron + pg_net poller schedule (reads Vault secrets)
 supabase/migrations/0004_sol_only.sql CHECK constraints: SOL is the only coin
+supabase/migrations/0005_tolerant_payment.sql amount_received_base + mark_paid_sole_invoice()
 supabase/functions/_shared/           config, amounts (BigInt math + tests), coins (+ address validation), prices, chains/solana
 supabase/functions/merchant-api       self-serve merchant account (signed-in user's JWT)
 supabase/functions/create-invoice     merchant API key
@@ -54,6 +57,7 @@ The Supabase URL and publishable key are baked into `src/lib` as defaults (both 
 | `CHECKOUT_BASE_URL` | where the frontend is hosted (no trailing slash) |
 | `NETWORK` | `testnet` (Solana devnet, default) or `mainnet` |
 | `SOLANA_RPC_URL`, `PRICE_API_URL` | optional overrides, swap in a keyed provider with no code change |
+| `TOLERANCE_USD_CENTS`, `TOLERANCE_SLACK_SECONDS` | overpayment tolerance (defaults 10 and 120) |
 | `LOCK_MINUTES`, `MIN_RECHECK_SECONDS`, … | tunables, see `_shared/config.ts` |
 
 ## External endpoints

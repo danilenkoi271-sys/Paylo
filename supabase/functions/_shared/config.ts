@@ -30,5 +30,10 @@ export const cfg = {
   pollBudgetSeconds: int("POLL_BUDGET_SECONDS", 50),
   // Accept RPC block times this many seconds before locked_at (clock skew).
   timeSlackSeconds: int("TIME_SLACK_SECONDS", 3600),
+  // A payment up to this many USD cents ABOVE the locked amount is accepted, but only if no other invoice is
+  // waiting on the same address (see mark_paid_sole_invoice). Underpayments are never accepted.
+  toleranceUsdCents: int("TOLERANCE_USD_CENTS", 10),
+  // Tolerant matches must be this recent relative to the lock (seconds), tighter than timeSlackSeconds.
+  toleranceSlackSeconds: int("TOLERANCE_SLACK_SECONDS", 120),
   fiatCurrencies: env("FIAT_CURRENCIES", "USD,EUR,GBP").split(",").map((s) => s.trim()).filter(Boolean),
 };

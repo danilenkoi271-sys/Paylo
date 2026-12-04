@@ -28,6 +28,8 @@ export interface InvoiceRow {
   coin_amount: string | number | null;
   coin_amount_base: string | number | null;
   coin_address: string | null;
+  price_used: string | number | null;
+  amount_received_base: string | number | null;
   locked_at: string | null;
   tx_hash: string | null;
   next_check_at: string;

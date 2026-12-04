@@ -134,7 +134,12 @@ export default function Pay() {
         {noSol ? <p className="warn small">This merchant has not set up a Solana address yet.</p> : (
           <button className="btn block" disabled={busy} onClick={start}>{busy ? "Locking price…" : "Pay with Solana"}</button>
         )}
-        {error && <p className="warn small" style={{ marginTop: "0.7rem" }}>{error === "price_unavailable" ? "Price feed unavailable, try again in a moment." : "Something went wrong. Please try again."}</p>}
+        {!noSol && (
+          <div className="pay-status">
+            <Orb size={28} state={error === "price_unavailable" ? "retrying" : busy ? "working" : "idle"} />
+            <span>{error === "price_unavailable" ? "Price feed unavailable, try again in a moment." : error ? "Something went wrong. Please try again." : busy ? "Locking the SOL price…" : "Ready when you are."}</span>
+          </div>
+        )}
         <p className="pay-note">The SOL price is locked for 15 minutes once you continue.</p>
       </Shell>
     );
@@ -151,7 +156,7 @@ export default function Pay() {
           <div className="fact"><span className="lab">To address</span><div className="v"><span title={lock.address}>{short(lock.address)}</span><CopyButton text={lock.address} /></div></div>
         </div>
       </div>
-      <div className="pay-status"><Orb size={26} state="waiting" /><span>Waiting for payment…</span></div>
+      <div className="pay-status"><Orb size={28} state="waiting" /><span>Waiting for payment…</span></div>
       <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one.</p>
     </Shell>
   );

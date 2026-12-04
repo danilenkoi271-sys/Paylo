@@ -163,5 +163,5 @@ input:focus { outline: none; border-color: #fff; }
 .pay-center .orb { margin: 0 auto 0.8rem; }
 @media (max-width: 380px) { .pay-body { grid-template-columns: 1fr; justify-items: center; } .facts { width: 100%; } }
 
-.orb { display: block; }
+.orb { display: inline-block; line-height: 0; } .orb svg { display: block; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .hero h1 span > i { animation: none; transform: none; } html { scroll-behavior: auto; } }

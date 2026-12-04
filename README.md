@@ -33,7 +33,7 @@ supabase/functions/poll-payments      cron (x-cron-secret)
 supabase/functions/create-merchant    retired stub, returns 410
 supabase/functions/verify-endpoints   public diagnostics, DELETE BEFORE LAUNCH
 src/pages/                            Landing, Login, Dashboard, Pay
-src/components/                       Logo, Orb (canvas dot-sphere), QrCode, CopyButton
+src/components/                       Logo, Orb (wraps @yogesharc/thinking-orbs), QrCode, CopyButton
 ```
 
 The old `coin` enum still contains BTC/LTC/USDC/USDT (dropping enum values is destructive); the database refuses anything but SOL via CHECK constraints.
@@ -75,3 +75,6 @@ The public Solana RPC is rate-limited; use a keyed provider via `SOLANA_RPC_URL`
 ## Not built yet (TODO)
 - Merchant integration docs page and a copy-paste install prompt for Lovable / Emergent. The landing page's "one-click install" messaging describes where the product is heading; the installer itself is not built.
 - Webhooks (merchants poll `/invoice-status`).
+
+## Orbs
+Payment animations use [`@yogesharc/thinking-orbs`](https://thinkingorbs.com) (MIT). State mapping lives in `src/components/Orb.tsx`: idle → `idle`, locking price → `working`, waiting for payment → `searching`, price feed retry → `retrying`, paid → `compacting` (fuse, green), expired → paused `idle`. The logo is a static dot-sphere in `src/components/Logo.tsx`.

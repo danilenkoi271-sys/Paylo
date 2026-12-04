@@ -70,7 +70,7 @@ export default function Landing() {
 
       <main>
         <section className="hero">
-          <div className="hero-orb"><Orb size={heroSize} state="idle" scrollSpin /></div>
+          <div className="hero-orb"><Orb size={heroSize} state="working" density={1} dotSize={1.4} /></div>
           <div className="container hero-copy">
             <h1><span><i>accept sol.</i></span><span><i>in one click.</i></span></h1>
             <p className="sub reveal in" style={{ ["--d" as string]: "0.4s" }}>The quickest, simplest payment processor. Built for Lovable, Emergent and every vibe-coded app.</p>
@@ -92,7 +92,7 @@ export default function Landing() {
             <div className="sec-head"><span className="tag reveal">[01] how it works</span><h2 className="reveal">click, pay, confirmed.</h2></div>
             <div className="showcase">
               <div className="showcase-sticky">
-                <Orb size={280} state={STEPS[active].state} />
+                <Orb size={280} state={STEPS[active].state} density={2.4} dotSize={1.8} />
                 <span className="cap">[ {STEPS[active].state} ]</span>
               </div>
               <div className="showcase-steps">

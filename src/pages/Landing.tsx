@@ -8,6 +8,9 @@ import { CountUp, ScrubText, useReveal, useScrollVars, useScrub, useStep } from 
 // Webhooks are intentionally not built (merchants confirm via /invoice-status).
 // All numbers shown in the mock-ups are sample data, not real transactions.
 
+const PARALLAX = 0.07; // keep in sync with .hero4-phone in styles.css
+const GLIDE_AT = 120;  // px from the top of the window where the orb leaves the phone
+
 const TOOLS: { name: string; line: string }[] = [
   { name: "Lovable", line: "Paste the ready-made prompt from your dashboard and Lovable wires up the checkout for you." },
   { name: "Emergent", line: "Same prompt, same result: a Buy button, a hosted checkout and a thank-you page that verifies payment." },
@@ -95,7 +98,12 @@ export default function Landing() {
       if (!g || !gi || !A || !B || !S || document.hidden) return;
       const a = A.getBoundingClientRect(), b = B.getBoundingClientRect(), sc = S.getBoundingClientRect();
       const scrubTop = sc.top + window.scrollY;
-      const t = Math.min(1, Math.max(0, window.scrollY / Math.max(1, scrubTop)));
+      // The orb stays locked in its spot on the phone screen until that spot is about to scroll out of view
+      // (its top reaches GLIDE_AT px from the top of the window). Only then does it glide to the big position,
+      // arriving exactly when the scroll section's stage is in place.
+      const docTopA = a.top + window.scrollY * (1 - PARALLAX);
+      const startScroll = Math.min((docTopA - GLIDE_AT) / (1 - PARALLAX), scrubTop - 200);
+      const t = Math.min(1, Math.max(0, (window.scrollY - startScroll) / Math.max(1, scrubTop - startScroll)));
       const e = t * t * (3 - 2 * t);
       const big = b.width || 1;
       const x = lerp(a.left, b.left, e), y = lerp(a.top, b.top, e);

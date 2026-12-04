@@ -20,6 +20,17 @@ function describe(e: unknown): string {
   return map[e.code] ?? `Error: ${e.code}`;
 }
 
+const GRACE_MS = 0;
+/** What the merchant sees: unpaid invoices past their expiry read as "failed", never as "awaiting". */
+function shown(i: InvoiceRow): "paid" | "pending" | "failed" {
+  if (i.status === "paid") return "paid";
+  if (i.status === "expired") return "failed";
+  const exp = (i as InvoiceRow & { expires_at?: string }).expires_at;
+  if (exp && new Date(exp).getTime() + GRACE_MS <= Date.now()) return "failed";
+  // Older than 15 minutes and still pending: the checkout lock is over.
+  return Date.now() - new Date(i.created_at).getTime() > 15 * 60_000 ? "failed" : "pending";
+}
+
 export default function Dashboard() {
   const nav = useNavigate();
   const [ready, setReady] = useState(false);
@@ -86,7 +97,7 @@ export default function Dashboard() {
   const stats = useMemo(() => {
     const paid = invoices.filter((i) => i.status === "paid");
     const total = paid.reduce((n, i) => n + Number(i.fiat_amount), 0);
-    return { paid: paid.length, pending: invoices.filter((i) => i.status === "pending").length, total, cur: paid[0]?.fiat_currency ?? "USD" };
+    return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length, total, cur: paid[0]?.fiat_currency ?? "USD" };
   }, [invoices]);
 
   if (!ready) return (<><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
@@ -124,16 +135,47 @@ export default function Dashboard() {
 
         {hasMerchant && (
           <div className="stats">
-            <div className="stat"><span className="muted small">Paid invoices</span><b>{stats.paid}</b></div>
-            <div className="stat"><span className="muted small">Total received</span><b >{stats.total.toFixed(2)} {stats.cur}</b></div>
-            <div className="stat"><span className="muted small">Awaiting payment</span><b>{stats.pending}</b></div>
+            <div className="stat"><span>Total received</span><b>{stats.total.toFixed(2)} <small>{stats.cur}</small></b></div>
+            <div className="stat"><span>Paid</span><b>{stats.paid}</b></div>
+            <div className="stat"><span>Awaiting</span><b>{stats.pending}</b></div>
+            <div className="stat"><span>Failed</span><b>{stats.failed}</b></div>
           </div>
         )}
 
         <div className="dash-grid">
-          <div className="stack">
+          {hasMerchant && (
+            <div className="stack main">
+              <RevenueChart refreshKey={stats.paid} />
+              <div className="panel">
+                <div className="row between"><h2>Recent invoices</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
+                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No invoices yet. Try a test checkout above.</p>}
+                <div className="table">
+                  {invoices.map((i) => (
+                    <div className="trow" key={i.id}>
+                      <strong>{i.fiat_amount} {i.fiat_currency}</strong>
+                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "No payment started"}</span><span className="muted small when">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                      <span className={`status ${shown(i)}`}>{shown(i)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="stack side">
+            {hasMerchant && (
+              <div className="panel">
+                <h2>Try a test checkout</h2>
+                <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
+                <div className="row" style={{ marginTop: "0.9rem" }}>
+                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 120 }} />
+                  <span className="muted">USD</span>
+                  <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
+                </div>
+              </div>
+
+            )}
             <form onSubmit={save} className="panel">
-              <h2>{hasMerchant ? "Your business" : "Set up your business"}</h2>
+              <h2>{hasMerchant ? "Business" : "Set up your business"}</h2>
               <p className="muted small">Customers pay straight to your Solana wallet. Payfi never holds your funds.</p>
               <div className="form">
                 <label>Business name
@@ -160,34 +202,6 @@ export default function Dashboard() {
             {hasMerchant && <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />}
           </div>
 
-          {hasMerchant && (
-            <div className="stack">
-              <RevenueChart refreshKey={stats.paid} />
-              <div className="panel">
-                <h2>Try a test checkout</h2>
-                <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
-                <div className="row" style={{ marginTop: "0.9rem" }}>
-                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 120 }} />
-                  <span className="muted">USD</span>
-                  <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
-                </div>
-              </div>
-
-              <div className="panel">
-                <div className="row between"><h2>Recent invoices</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
-                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No invoices yet. Try a test checkout above.</p>}
-                <div className="table">
-                  {invoices.map((i) => (
-                    <div className="trow" key={i.id}>
-                      <strong>{i.fiat_amount} {i.fiat_currency}</strong>
-                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "no payment started"}</span>
-                      <span className={`status ${i.status}`}>{i.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </main>
       <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>

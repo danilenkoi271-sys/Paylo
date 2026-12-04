@@ -1,3 +1,4 @@
+import SphereOrb from "../components/SphereOrb";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -52,23 +53,36 @@ function useOrbSize(max: number, vw: number) {
 
 function Phone({ slot }: { slot: React.RefObject<HTMLDivElement> }) {
   return (
-    <div className="phone" aria-hidden="true">
-      <div className="phone-notch" />
-      <div className="phone-bar"><span>2:22</span><span className="pb-dots"><i /><i /><i /></span></div>
-      <div className="phone-head"><span className="av">P</span><span className="ph-r"><i /><i /></span></div>
-      <div className="ph-orb" ref={slot} />
-      <div className="ph-lab">Received this month</div>
-      <div className="ph-bal">$<CountUp to={1284} /><span>.50</span></div>
-      <div className="ph-acts">
-        {[["Invoices", "M12 5v14M5 12h14"], ["Paid", "M5 12.5l4.5 4.5L19 7"], ["Keys", "M7 14a4 4 0 118 0M15 14h6"], ["Details", "M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"]].map(([l, d]) => (
-          <div key={l}><span><Arrow d={d} /></span>{l}</div>
-        ))}
-      </div>
-      <div className="ph-list">
-        <b>Recent</b>
-        {[["order_1042", "+24.00", "paid"], ["order_1043", "+9.99", "paid"], ["order_1044", "59.00", "waiting"]].map(([o, a, s]) => (
-          <div key={o}><span>{o}</span><em className={s}>{s}</em><i>{a}</i></div>
-        ))}
+    <div className="iphone" aria-hidden="true">
+      <i className="ib ib-action" /><i className="ib ib-up" /><i className="ib ib-down" /><i className="ib ib-power" />
+      <div className="iphone-bezel">
+        <div className="iphone-screen">
+          <div className="island"><i /></div>
+          <div className="sbar">
+            <span className="sb-time">9:41</span>
+            <span className="sb-icons">
+              <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="0.8" /><rect x="5" y="5.5" width="3" height="6.5" rx="0.8" /><rect x="10" y="3" width="3" height="9" rx="0.8" /><rect x="15" y="0" width="3" height="12" rx="0.8" /></svg>
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M1.2 4.3a10 10 0 0114.6 0" /><path d="M3.9 7.1a6.2 6.2 0 019.2 0" /><circle cx="8.5" cy="10.3" r="1.1" fill="currentColor" stroke="none" /></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.6" fill="none" stroke="currentColor" opacity="0.45" /><rect x="2" y="2" width="19" height="9" rx="2.4" fill="currentColor" /><path d="M24.2 4.4v4.2c.9-.3 1.6-1.2 1.6-2.1s-.7-1.8-1.6-2.1z" fill="currentColor" opacity="0.5" /></svg>
+            </span>
+          </div>
+          <div className="phone-head"><span className="av">P</span><span className="ph-r"><i /><i /></span></div>
+          <div className="ph-orb" ref={slot} />
+          <div className="ph-lab">Received this month</div>
+          <div className="ph-bal">$<CountUp to={1284} /><span>.50</span></div>
+          <div className="ph-acts">
+            {[["Invoices", "M12 5v14M5 12h14"], ["Paid", "M5 12.5l4.5 4.5L19 7"], ["Keys", "M7 14a4 4 0 118 0M15 14h6"], ["Details", "M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"]].map(([l, d]) => (
+              <div key={l}><span><Arrow d={d} /></span>{l}</div>
+            ))}
+          </div>
+          <div className="ph-list">
+            <b>Recent</b>
+            {[["order_1042", "+24.00", "paid"], ["order_1043", "+9.99", "paid"], ["order_1044", "59.00", "failed"]].map(([o, a, st]) => (
+              <div key={o}><span>{o}</span><em className={st}>{st}</em><i>{a}</i></div>
+            ))}
+          </div>
+          <span className="home-bar" />
+        </div>
       </div>
     </div>
   );
@@ -134,7 +148,7 @@ export default function Landing() {
   return (
     <>
       <div className="progress-bar" />
-      {createPortal(<div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={0.42} dotSize={3.4} /></div></div>, document.body)}
+      {createPortal(<div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><SphereOrb size={bigOrb} /></div></div>, document.body)}
       <header className="nav">
         <div className="container nav-in">
           <Logo />

@@ -1,4 +1,4 @@
--- Payoria schema. Money amounts are stored in integer base units (sats, lamports,
+-- Payfi schema. Money amounts are stored in integer base units (sats, lamports,
 -- micro-USDC...) as numeric(40,0); coin_amount is the human-readable decimal.
 
 create type public.coin as enum ('BTC', 'LTC', 'SOL', 'USDC', 'USDT');

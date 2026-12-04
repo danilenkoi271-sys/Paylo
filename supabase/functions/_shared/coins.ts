@@ -1,4 +1,4 @@
-// Payoria accepts SOL only. The Coin type stays a union so adding a coin later is a local change.
+// Payfi accepts SOL only. The Coin type stays a union so adding a coin later is a local change.
 export type Coin = "SOL";
 export const COIN_LIST: Coin[] = ["SOL"];
 export const isCoin = (v: unknown): v is Coin => v === "SOL";

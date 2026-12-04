@@ -1,4 +1,4 @@
-// Payoria is a Solana-only processor. Endpoints and tunables are overridable with edge function
+// Payfi is a Solana-only processor. Endpoints and tunables are overridable with edge function
 // secrets, so a keyed provider can be swapped in later without a code change.
 
 const env = (k: string, d = ""): string => Deno.env.get(k) ?? d;

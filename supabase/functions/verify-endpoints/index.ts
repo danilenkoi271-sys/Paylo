@@ -1,5 +1,5 @@
 // GET /verify-endpoints  ->  pretty-printed JSON report. Open the URL in any browser.
-// Calls every external endpoint Payoria depends on, from Supabase's network (the same place the poller
+// Calls every external endpoint Payfi depends on, from Supabase's network (the same place the poller
 // runs), and reports status, latency, whether the response has the shape the code expects, and any
 // rate-limit headers the provider sent. Self-contained on purpose: no database, no secrets, no shared code.
 //
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
   const body = JSON.stringify({
     generated_at: new Date().toISOString(),
     summary: { total: results.length, ok: results.filter((r) => r.ok).length, failed: failed.length, skipped: skipped.length, failed_names: failed.map((f) => f.name) },
-    how_to_read: "ok=true means HTTP 2xx AND the body has the shape Payoria's code expects. reachable=false means this network cannot reach the host. Testnet and mainnet are both checked; you only need the set matching NETWORK. Optional query param ?sol=<address> tests the address endpoint with your own wallet.",
+    how_to_read: "ok=true means HTTP 2xx AND the body has the shape Payfi's code expects. reachable=false means this network cannot reach the host. Testnet and mainnet are both checked; you only need the set matching NETWORK. Optional query param ?sol=<address> tests the address endpoint with your own wallet.",
     results,
   }, null, 2);
   cache = { at: Date.now(), key, body };

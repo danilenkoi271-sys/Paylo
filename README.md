@@ -1,6 +1,6 @@
-# Payoria
+# Payfi
 
-The quickest, simplest way to accept **SOL**. A merchant signs up, pastes their own Solana wallet address and gets an API key. Their site or backend creates an invoice, the customer pays on a hosted checkout (`/pay/:invoiceId`), a scheduled poller detects the payment on-chain and marks the invoice paid, and the merchant confirms via `/invoice-status`. Funds go straight to the merchant's wallet: Payoria never holds them.
+The quickest, simplest way to accept **SOL**. A merchant signs up, pastes their own Solana wallet address and gets an API key. Their site or backend creates an invoice, the customer pays on a hosted checkout (`/pay/:invoiceId`), a scheduled poller detects the payment on-chain and marks the invoice paid, and the merchant confirms via `/invoice-status`. Funds go straight to the merchant's wallet: Payfi never holds them.
 
 Stack: React 18 + Vite + TypeScript, Supabase (Postgres + Edge Functions + pg_cron). Solana only.
 
@@ -33,7 +33,7 @@ supabase/functions/poll-payments      cron (x-cron-secret)
 supabase/functions/create-merchant    retired stub, returns 410
 supabase/functions/verify-endpoints   public diagnostics, DELETE BEFORE LAUNCH
 src/pages/                            Landing, Login, Dashboard, Pay
-src/components/                       Logo, Orb (original CSS orbs), QrCode, CopyButton
+src/components/                       Logo, Orb (canvas dot-sphere), QrCode, CopyButton
 ```
 
 The old `coin` enum still contains BTC/LTC/USDC/USDT (dropping enum values is destructive); the database refuses anything but SOL via CHECK constraints.

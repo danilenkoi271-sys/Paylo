@@ -1,4 +1,4 @@
-project_id = "payoria"
+project_id = "payfi"
 
 # Every function authenticates itself (merchant API key, admin secret, cron secret) or is
 # intentionally public with its own input validation, so the platform JWT check is off.

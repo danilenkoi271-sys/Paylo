@@ -106,7 +106,7 @@ export default function Dashboard() {
       <main className="container dash">
         <div className="dash-head">
           <div>
-            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payoria"}</h1>
+            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>
             <p className="muted">{email}</p>
           </div>
         </div>
@@ -131,7 +131,7 @@ export default function Dashboard() {
           <div className="stack">
             <form onSubmit={save} className="panel">
               <h2>{hasMerchant ? "Your business" : "Set up your business"}</h2>
-              <p className="muted small">Customers pay straight to your Solana wallet. Payoria never holds your funds.</p>
+              <p className="muted small">Customers pay straight to your Solana wallet. Payfi never holds your funds.</p>
               <div className="form">
                 <label>Business name
                   <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />

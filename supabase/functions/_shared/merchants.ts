@@ -21,7 +21,7 @@ export function validateAddresses(raw: unknown): AddressCheck {
   }
   for (const [coin, value] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof value === "string" && value.trim() === "") continue;
-    if (!isCoin(coin) || typeof value !== "string") { out.problems[coin] = "Payoria only supports SOL"; continue; }
+    if (!isCoin(coin) || typeof value !== "string") { out.problems[coin] = "Payfi only supports SOL"; continue; }
     const a = value.trim();
     if (!isSolanaAddress(a)) { out.problems[coin] = "that is not a valid Solana address"; continue; }
     out.entries.push({ coin, address: a });

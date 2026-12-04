@@ -29,7 +29,7 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
     <main className="pay-wrap">
       <div className="pay-card">
         <div className="pay-top">
-          <span className="brand"><LogoMark size={18} /> Payoria</span>
+          <span className="brand"><LogoMark size={20} /> payfi</span>
           {right}
         </div>
         {children}

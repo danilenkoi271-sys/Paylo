@@ -44,7 +44,7 @@ function SlowOrb({ size, className = "" }: { size: number; className?: string })
 }
 
 function useOrbSize(max: number, vw: number) {
-  const calc = () => Math.round(Math.min(max, window.innerWidth * vw));
+  const calc = () => Math.round(Math.min(max, window.innerWidth * vw, window.innerHeight * 0.46));
   const [n, setN] = useState(calc);
   useEffect(() => { const f = () => setN(calc()); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   return n;
@@ -134,7 +134,7 @@ export default function Landing() {
   return (
     <>
       <div className="progress-bar" />
-      {createPortal(<div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={1.35} dotSize={1.6} /></div></div>, document.body)}
+      {createPortal(<div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={0.42} dotSize={3.4} /></div></div>, document.body)}
       <header className="nav">
         <div className="container nav-in">
           <Logo />
@@ -231,8 +231,8 @@ export default function Landing() {
                   <article key={s.t} className={`scard ${step === i ? "act" : ""}`}>
                     <div className="sviz">
                       {i === 0 && <div className="mini-co"><b>2.99 <small>USD</small></b><span>Send exactly 0.0155435 SOL</span><div className="mini-btn">Pay with Solana</div></div>}
-                      {i === 1 && <Orb size={150} state="waiting" density={1.8} dotSize={1.6} />}
-                      {i === 2 && <Orb size={150} state="success" density={1.8} dotSize={1.6} />}
+                      {i === 1 && <Orb size={150} state="waiting" density={0.9} dotSize={2.2} />}
+                      {i === 2 && <Orb size={150} state="success" density={0.9} dotSize={2.2} />}
                     </div>
                     <h3>{s.t}</h3>
                     <p>{s.d}</p>

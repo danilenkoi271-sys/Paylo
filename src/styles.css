@@ -91,12 +91,13 @@ code { font-family: var(--mono); font-size: 0.86em; background: #14142a; padding
 .ph-orb { width: 150px; height: 150px; margin: 0.2rem auto 0; }
 /* scroll-scrubbed card + words */
 .scrub { height: 300vh; position: relative; }
-.scrub-stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; justify-items: center; gap: 2.5rem; padding: 0 1.2rem; overflow: hidden; }
+.scrub-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-content: center; justify-items: center; gap: clamp(1rem, 3.5svh, 2.5rem); padding: 4.5rem 1.2rem 1.5rem; overflow: hidden; }
 .scrub-glow { position: absolute; inset: 0; z-index: 0; background: radial-gradient(60% 55% at 50% 38%, rgba(124,77,255,calc(0.25 + var(--p) * 0.3)), transparent 70%); }
 .scrub-slot { position: relative; z-index: 1; visibility: hidden; }
-.glide { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 60px rgba(139,92,246,0.55)); will-change: transform; }
+.glide { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; will-change: transform; contain: layout style; }
+.glide::before { content: ""; position: absolute; inset: -25%; background: radial-gradient(closest-side, rgba(139,92,246,0.42), transparent); pointer-events: none; }
 .glide > div { transform-origin: 50% 50%; will-change: transform; }
-.scrub-words { position: relative; z-index: 1; max-width: 22ch; font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.12; text-align: center; max-width: 24ch; }
+.scrub-words { position: relative; z-index: 1; max-width: 22ch; font-size: clamp(1.3rem, min(3.6vw, 5.2svh), 2.9rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.12; text-align: center; max-width: 24ch; }
 .scrub-text span { --w: calc(var(--p) * var(--n) * 1.5 - var(--i) - 0.5); opacity: clamp(0.22, calc(0.22 + var(--w)), 1); transition: opacity 0.1s linear; }
 @media (max-width: 760px) { .scrub { height: 240vh; } }
 
@@ -143,8 +144,9 @@ h2.sec { font-size: clamp(2.2rem, 5.2vw, 4rem); margin-bottom: 2.6rem; letter-sp
 
 /* three steps */
 .steps { height: 280vh; position: relative; }
-.steps-stage { position: sticky; top: 0; min-height: 100vh; display: grid; align-content: center; padding: 5rem 0 2rem; }
-.stepper { position: relative; display: flex; justify-content: space-between; margin: 1.6rem 0 1.6rem; z-index: 0; }
+.steps-stage { position: sticky; top: 0; min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 4.5rem 0 1.2rem; }
+.steps-stage .sec { font-size: clamp(1.8rem, min(5vw, 7svh), 3.4rem); margin-bottom: clamp(0.5rem, 2svh, 1.6rem); }
+.stepper { position: relative; display: flex; justify-content: space-between; margin: clamp(0.6rem, 2svh, 1.6rem) 0; z-index: 0; }
 .spill { position: relative; z-index: 1; padding: 0.7rem 1.4rem; border-radius: 999px; background: #0d0d17; border: 1px solid var(--line); color: var(--dim); font-size: 1rem; transition: all 0.4s; }
 .spill.on { background: #fff; color: #05050b; border-color: #fff; box-shadow: 0 0 40px -6px var(--glow); }
 .sline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); z-index: 0; }
@@ -152,8 +154,8 @@ h2.sec { font-size: clamp(2.2rem, 5.2vw, 4rem); margin-bottom: 2.6rem; letter-sp
 .step-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .scard { border: 1px solid var(--line); background: linear-gradient(180deg, #0d0d17, #07070d); border-radius: 36px; padding: 1.4rem 1.4rem 1.8rem; opacity: 0.45; transform: scale(0.97); transition: opacity 0.5s, transform 0.5s, border-color 0.5s, box-shadow 0.5s; }
 .scard.act { opacity: 1; transform: none; border-color: #4a3a9a; box-shadow: 0 0 60px -20px var(--glow); }
-.sviz { height: 230px; border-radius: 26px; display: grid; place-items: center; margin-bottom: 1.4rem; background: radial-gradient(80% 80% at 50% 100%, rgba(124,77,255,0.35), transparent 70%), #090912; border: 1px solid #16162a; }
-.scard h3 { font-size: 1.45rem; margin-bottom: 0.6rem; font-weight: 500; }
+.sviz { height: clamp(120px, 24svh, 230px); border-radius: 26px; display: grid; place-items: center; margin-bottom: 1.4rem; background: radial-gradient(80% 80% at 50% 100%, rgba(124,77,255,0.35), transparent 70%), #090912; border: 1px solid #16162a; }
+.scard h3 { font-size: clamp(1.15rem, 3svh, 1.45rem); margin-bottom: 0.6rem; font-weight: 500; }
 .scard p { color: var(--muted); font-size: 0.97rem; }
 .mini-co { text-align: center; display: grid; gap: 0.6rem; justify-items: center; font-size: 0.78rem; color: var(--muted); }
 .mini-co b { font-size: 2.2rem; font-weight: 600; letter-spacing: -0.04em; color: #fff; } .mini-co small { font-size: 0.8rem; color: var(--muted); font-weight: 400; }

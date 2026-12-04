@@ -88,13 +88,14 @@ code { font-family: var(--mono); font-size: 0.86em; background: #14142a; padding
 .ph-list i { font-style: normal; font-variant-numeric: tabular-nums; min-width: 3.2rem; text-align: right; }
 
 /* slow idle orb (replaces the old card) */
-.ph-orb { display: grid; place-items: center; height: 150px; margin: 0.2rem 0 0; }
+.ph-orb { width: 150px; height: 150px; margin: 0.2rem auto 0; }
 /* scroll-scrubbed card + words */
 .scrub { height: 300vh; position: relative; }
 .scrub-stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; justify-items: center; gap: 2.5rem; padding: 0 1.2rem; overflow: hidden; }
 .scrub-glow { position: absolute; inset: 0; z-index: 0; background: radial-gradient(60% 55% at 50% 38%, rgba(124,77,255,calc(0.25 + var(--p) * 0.3)), transparent 70%); }
-.scrub-orb { position: relative; z-index: 1; display: grid; place-items: center; filter: drop-shadow(0 0 60px rgba(139,92,246,0.55));
-  transform: perspective(1400px) translate3d(calc(var(--p) * -14vw), calc(var(--p) * -3vh), 0) rotateX(calc(var(--p) * 18deg)) rotateZ(calc(var(--p) * -24deg)) scale(calc(1 - var(--p) * 0.3)); will-change: transform; }
+.scrub-slot { position: relative; z-index: 1; visibility: hidden; }
+.glide { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 60px rgba(139,92,246,0.55)); will-change: transform; }
+.glide > div { transform-origin: 50% 50%; will-change: transform; }
 .scrub-words { position: relative; z-index: 1; max-width: 22ch; font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.12; text-align: center; max-width: 24ch; }
 .scrub-text span { --w: calc(var(--p) * var(--n) * 1.5 - var(--i) - 0.5); opacity: clamp(0.22, calc(0.22 + var(--w)), 1); transition: opacity 0.1s linear; }
 @media (max-width: 760px) { .scrub { height: 240vh; } }
@@ -279,4 +280,4 @@ input:focus { outline: none; border-color: var(--v2); box-shadow: 0 0 0 4px rgba
   .scrub-text span { opacity: 1; }
 }
 .container.fine { max-width: none; }
-.hero4::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; z-index: 4; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg)); }
+.hero4::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 260px; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg)); }

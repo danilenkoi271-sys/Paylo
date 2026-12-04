@@ -47,13 +47,13 @@ function useOrbSize(max: number, vw: number) {
   return n;
 }
 
-function Phone() {
+function Phone({ slot }: { slot: React.RefObject<HTMLDivElement> }) {
   return (
     <div className="phone" aria-hidden="true">
       <div className="phone-notch" />
       <div className="phone-bar"><span>2:22</span><span className="pb-dots"><i /><i /><i /></span></div>
       <div className="phone-head"><span className="av">P</span><span className="ph-r"><i /><i /></span></div>
-      <SlowOrb size={150} className="ph-orb" />
+      <div className="ph-orb" ref={slot} />
       <div className="ph-lab">Received this month</div>
       <div className="ph-bal">$<CountUp to={1284} /><span>.50</span></div>
       <div className="ph-acts">
@@ -80,6 +80,35 @@ export default function Landing() {
   useScrub(stepsRef);
   const step = useStep(stepsRef, 3);
   const bigOrb = useOrbSize(560, 0.8);
+  const slotA = useRef<HTMLDivElement>(null);
+  const slotB = useRef<HTMLDivElement>(null);
+  const glideRef = useRef<HTMLDivElement>(null);
+  const glideInner = useRef<HTMLDivElement>(null);
+
+  // One orb that glides from the phone to the big scroll section (and tilts/shrinks inside it).
+  useEffect(() => {
+    let raf = 0;
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const g = glideRef.current, gi = glideInner.current, A = slotA.current, B = slotB.current, S = scrubRef.current;
+      if (!g || !gi || !A || !B || !S || document.hidden) return;
+      const a = A.getBoundingClientRect(), b = B.getBoundingClientRect(), sc = S.getBoundingClientRect();
+      const scrubTop = sc.top + window.scrollY;
+      const t = Math.min(1, Math.max(0, window.scrollY / Math.max(1, scrubTop)));
+      const e = t * t * (3 - 2 * t);
+      const big = b.width || 1;
+      const x = lerp(a.left, b.left, e), y = lerp(a.top, b.top, e);
+      const scale = lerp(a.width || 150, big, e) / big;
+      g.style.width = g.style.height = `${big}px`;
+      g.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+      g.style.opacity = b.bottom < -50 || a.top > window.innerHeight + 400 && e < 0.01 ? "0" : "1";
+      const p = parseFloat(S.style.getPropertyValue("--p")) || 0;
+      gi.style.transform = `perspective(1400px) translate3d(${-0.14 * window.innerWidth * p}px, ${-0.03 * window.innerHeight * p}px, 0) rotateX(${18 * p}deg) rotateZ(${-24 * p}deg) scale(${1 - 0.3 * p})`;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const toolOrb = useOrbSize(300, 0.6);
   const [tool, setTool] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -93,6 +122,7 @@ export default function Landing() {
   return (
     <>
       <div className="progress-bar" />
+      <div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={1.35} dotSize={1.6} /></div></div>
       <header className="nav">
         <div className="container nav-in">
           <Logo />
@@ -115,13 +145,13 @@ export default function Landing() {
             <p className="sub reveal in" style={{ ["--d" as string]: "0.4s" }}>Accept SOL on any site in one click. Built for Lovable, Emergent and every vibe-coded app, paid straight into your own wallet.</p>
             <div className="reveal in" style={{ ["--d" as string]: "0.5s" }}><Link className="btn lg" to="/login">Get started</Link></div>
           </div>
-          <div className="hero4-phone"><Phone /><span className="sample">sample data</span></div>
+          <div className="hero4-phone"><Phone slot={slotA} /><span className="sample">sample data</span></div>
         </section>
 
         <section className="scrub" ref={scrubRef}>
           <div className="scrub-stage">
             <div className="scrub-glow" aria-hidden="true" />
-            <SlowOrb size={bigOrb} className="scrub-orb" />
+            <div className="scrub-slot" ref={slotB} style={{ width: bigOrb, height: bigOrb }} />
             <ScrubText className="scrub-words" text="Payfi turns any site into a checkout that takes SOL straight into your wallet, with no identity checks and no fees on your sales." />
           </div>
         </section>

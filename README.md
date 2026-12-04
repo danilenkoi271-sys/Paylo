@@ -27,13 +27,14 @@ supabase/migrations/0002_rls.sql      RLS + claim_due_invoices()
 supabase/migrations/0003_cron.sql     pg_cron + pg_net poller schedule (reads Vault secrets)
 supabase/functions/_shared/           config, amounts (BigInt math + tests), coins, prices, chains/
 supabase/functions/create-merchant    ADMIN ONLY (x-admin-secret)
+supabase/functions/merchant-api       self-serve merchant account (signed-in user's JWT): save addresses, API key, test invoice
 supabase/functions/create-invoice     merchant API key
 supabase/functions/select-coin        locks price/amount/address
 supabase/functions/get-invoice        public checkout view of one invoice
 supabase/functions/invoice-status     public, returns { status } only
 supabase/functions/poll-payments      cron (x-cron-secret)
 supabase/functions/verify-endpoints   public diagnostics, DELETE BEFORE LAUNCH
-src/                                  checkout page (/pay/:invoiceId)
+src/                                  /login, /dashboard (merchant sign-up), /pay/:invoiceId (checkout)
 ```
 
 ## Setup
@@ -70,7 +71,10 @@ select vault.create_secret('<same value as the CRON_SECRET secret>', 'payoria_cr
 
 pg_cron runs every minute (its minimum). The 15–30 s per-invoice limit is enforced by `invoices.next_check_at`, not the schedule.
 
-### Create a merchant
+### Self-serve merchant sign-up (dashboard)
+Open `/login`, sign up, then in `/dashboard` paste your own receiving address per coin. The API key is shown **once** on creation (rotate it any time). "Open checkout" creates a test invoice and opens the customer page. Uses Supabase Auth email + password: for quick testing turn off **Authentication → Providers → Email → Confirm email** in the dashboard, otherwise sign-up waits for an email (the built-in mailer is heavily rate-limited). Public sign-up means anyone with the URL can create a merchant: fine for testing, add abuse controls before wider use.
+
+### Create a merchant (admin)
 ```bash
 curl -X POST "$API/create-merchant" -H "x-admin-secret: $ADMIN_SECRET" -H 'content-type: application/json' \
   -d '{"name":"Test Shop","success_url":"https://shop.example/thanks",

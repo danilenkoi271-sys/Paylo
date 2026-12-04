@@ -34,3 +34,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: 
 .addr { flex: 1; font-size: 0.85rem; }
 .notice { text-align: left; background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 10px; padding: 12px; margin: 16px 0 8px; font-size: 0.9rem; }
 a { color: var(--accent); }
+
+/* merchant pages */
+.card.wide { max-width: 560px; }
+.left { text-align: left; }
+.pre { white-space: pre-line; }
+.between { justify-content: space-between; }
+.form { display: grid; gap: 12px; margin: 16px 0; }
+.form label { display: grid; gap: 4px; font-size: 0.9rem; }
+input { font: inherit; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+section { margin: 20px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.notice.good { background: color-mix(in srgb, var(--ok) 10%, transparent); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.invoice { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }

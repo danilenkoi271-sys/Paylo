@@ -1,6 +1,9 @@
 // Thin client for the edge functions. The browser only ever sends an invoice id and a coin symbol;
 // amounts, addresses and payment URIs always come back from the server.
-const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") ?? "";
+// Public URL of the Payoria edge functions (not a secret). Hosts like Lovable may not let you set build-time
+// env vars, so this default is baked in; VITE_API_BASE_URL overrides it when set.
+const DEFAULT_API_BASE = "https://pewruqgbiblmaedbkkuf.supabase.co/functions/v1";
+const BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || DEFAULT_API_BASE).replace(/\/+$/, "");
 
 export type Coin = "BTC" | "LTC" | "SOL" | "USDC" | "USDT";
 

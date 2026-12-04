@@ -19,7 +19,7 @@ const LOOK = {
 } as const;
 
 const COLOR: Record<OrbState, string> = {
-  idle: "#f2f2f0", working: "#f2f2f0", waiting: "#f2f2f0", retrying: "#e5b04a", success: "#5fd38d", expired: "#6c6c74",
+  idle: "#c6f432", working: "#c6f432", waiting: "#c6f432", retrying: "#e5b04a", success: "#5fd38d", expired: "#6c6c74",
 };
 
 export default function Orb({ state = "idle", size = 240, className = "", speed = 1, density, dotSize }: { state?: OrbState; size?: number; className?: string; speed?: number; density?: number; dotSize?: number }) {

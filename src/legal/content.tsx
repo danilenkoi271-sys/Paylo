@@ -21,6 +21,7 @@ export const TERMS: Section[] = [
       "You must be at least 18 years old and legally able to enter into contracts.",
       "You must provide accurate information and keep it up to date, including your receiving wallet address. You are solely responsible for entering the correct address. A payment sent to an address you entered is final.",
       "You are responsible for everything that happens under your account and API key. The API key is shown once and we store only a hash of it; keep it secret, store it only in server-side code or secrets, and never in a browser, public repository or shared document. If you think it has been exposed, create a new key immediately.",
+      "We do not currently require identity documents (no KYC) to create an account. We may introduce identity or business verification, or restrict or refuse service, where the law requires it or where we reasonably suspect misuse.",
       "You must not use the Service if you are located in, or ordinarily resident in, a country or territory subject to comprehensive sanctions, or if you are on a sanctions or restricted-party list.",
     ]} />
   </> },
@@ -51,7 +52,7 @@ export const TERMS: Section[] = [
     <P>If you pay through a {N} checkout page you are paying the Merchant, not {N}. Check the amount, address and network before sending. You are responsible for your wallet, your keys and the transaction you send. Questions about goods, services, delivery, pricing and refunds must be raised with the Merchant. {N} cannot refund or reverse a payment.</P>
   </> },
   { title: "7. Fees", body: <>
-    <P>We do not currently charge Merchants a fee for the Service. We may introduce or change fees in the future and will give notice before any fee applies to you. Blockchain network fees are charged by the network, not by us.</P>
+    <P>We do not currently charge Merchants a fee for the Service (our fee is 0%). We may introduce or change fees in the future and will give notice before any fee applies to you. Blockchain network fees are charged by the network, not by us.</P>
   </> },
   { title: "8. Acceptable use", body: <>
     <P>You must not, and must not help anyone to:</P>

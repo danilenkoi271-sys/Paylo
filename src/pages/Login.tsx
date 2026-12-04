@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo";
+import Orb from "../components/Orb";
 import { supabase } from "../lib/supabase";
 
 export default function Login() {
@@ -40,41 +42,36 @@ export default function Login() {
   }
 
   return (
-    <main className="card">
-      <h1>Payoria</h1>
-      <p className="muted">{mode === "signup" ? "Create a merchant account" : "Log in to your merchant account"}</p>
-      <form onSubmit={submit} className="form">
-        <label>
-          Email
-          <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            required
-            minLength={8}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <button disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Sign up" : "Log in"}</button>
-      </form>
-      {msg && <p className={msg.kind === "error" ? "warn" : "ok"}>{msg.text}</p>}
-      <p className="muted small">
-        {mode === "signup" ? "Already have an account? " : "New here? "}
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setMode(mode === "signup" ? "login" : "signup");
-            setMsg(null);
-          }}
-        >
-          {mode === "signup" ? "Log in" : "Sign up"}
-        </a>
-      </p>
-    </main>
+    <>
+      <div className="bg-aurora" /><div className="bg-grid" />
+      <header className="nav"><div className="container nav-in"><Logo /><Link className="btn sm ghost" to="/">← Back</Link></div></header>
+      <main className="auth-wrap">
+        <div className="panel auth-card">
+          <div className="row between">
+            <div>
+              <h1>{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
+              <p className="muted">{mode === "signup" ? "Start accepting SOL in minutes." : "Log in to your dashboard."}</p>
+            </div>
+            <Orb size={64} state="idle" />
+          </div>
+          <form onSubmit={submit} className="form">
+            <label>Email
+              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label>Password
+              <input type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <button className="btn block" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Sign up" : "Log in"}</button>
+          </form>
+          {msg && <p className={msg.kind === "error" ? "err" : "ok"} style={{ marginTop: "1rem" }}>{msg.text}</p>}
+          <p className="muted small" style={{ marginTop: "1.2rem" }}>
+            {mode === "signup" ? "Already have an account? " : "New here? "}
+            <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "signup" ? "login" : "signup"); setMsg(null); }}>
+              {mode === "signup" ? "Log in" : "Sign up"}
+            </a>
+          </p>
+        </div>
+      </main>
+    </>
   );
 }

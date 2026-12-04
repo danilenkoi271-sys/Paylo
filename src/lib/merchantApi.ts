@@ -1,13 +1,6 @@
 import { FUNCTIONS_URL, supabase } from "./supabase";
 
-export type Coin = "BTC" | "LTC" | "SOL" | "USDC" | "USDT";
-export const COIN_FIELDS: { coin: Coin; label: string; hint: string }[] = [
-  { coin: "BTC", label: "Bitcoin (BTC)", hint: "Testnet address starts with tb1… (testnet4)" },
-  { coin: "LTC", label: "Litecoin (LTC)", hint: "Testnet address starts with tltc1…" },
-  { coin: "SOL", label: "Solana (SOL)", hint: "Your Solana wallet address (devnet while testing)" },
-  { coin: "USDC", label: "USDC on Solana", hint: "Same Solana wallet address. It needs a USDC token account first." },
-  { coin: "USDT", label: "USDT on Solana", hint: "Same Solana wallet address. Not available on devnet yet." },
-];
+export type Coin = "SOL";
 
 export interface MerchantInfo {
   merchant: { name: string; success_url: string | null } | null;

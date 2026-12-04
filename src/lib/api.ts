@@ -5,7 +5,7 @@
 const DEFAULT_API_BASE = "https://pewruqgbiblmaedbkkuf.supabase.co/functions/v1";
 const BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || DEFAULT_API_BASE).replace(/\/+$/, "");
 
-export type Coin = "BTC" | "LTC" | "SOL" | "USDC" | "USDT";
+export type Coin = "SOL";
 
 export interface InvoiceView {
   invoice_id: string;

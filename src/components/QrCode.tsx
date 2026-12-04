@@ -7,13 +7,11 @@ export default function QrCode({ value, label }: { value: string; label: string 
 
   useEffect(() => {
     let cancelled = false;
-    QRCode.toDataURL(value, { width: 280, margin: 2, errorCorrectionLevel: "M" })
+    QRCode.toDataURL(value, { width: 480, margin: 0, errorCorrectionLevel: "M" })
       .then((url) => !cancelled && setSrc(url))
       .catch(() => !cancelled && setSrc(null));
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [value]);
 
-  return src ? <img className="qr" src={src} width={280} height={280} alt={label} /> : <div className="qr qr-empty" />;
+  return src ? <img className="qr" src={src} alt={label} /> : <div className="qr qr-empty" />;
 }

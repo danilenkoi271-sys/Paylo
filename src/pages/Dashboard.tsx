@@ -1,42 +1,20 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import CopyButton from "../components/CopyButton";
+import Logo from "../components/Logo";
 import { supabase } from "../lib/supabase";
-import {
-  COIN_FIELDS,
-  merchantCall,
-  MerchantApiError,
-  type Coin,
-  type InvoiceRow,
-  type MerchantInfo,
-} from "../lib/merchantApi";
+import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
 
 function describe(e: unknown): string {
   if (!(e instanceof MerchantApiError)) return "Something went wrong.";
-  if (e.problems) return Object.entries(e.problems).map(([k, v]) => `${k}: ${v}`).join("\n");
+  if (e.problems) return Object.values(e.problems).join("\n");
   const map: Record<string, string> = {
     invalid_name: "Please enter a business name.",
     invalid_success_url: "The success URL must start with https://",
-    solana_rpc_unavailable: "Could not reach Solana to check your token account. Try again in a moment.",
     unauthorized: "Your session expired. Please log in again.",
     network_error: "Network error. Please try again.",
   };
   return map[e.code] ?? `Error: ${e.code}`;
-}
-
-function CopyBox({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <div className="row">
-      <code className="addr">{text}</code>
-      <button
-        type="button"
-        className="ghost"
-        onClick={() => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}
-      >
-        {done ? "Copied" : "Copy"}
-      </button>
-    </div>
-  );
 }
 
 export default function Dashboard() {
@@ -46,7 +24,7 @@ export default function Dashboard() {
   const [info, setInfo] = useState<MerchantInfo | null>(null);
   const [name, setName] = useState("");
   const [successUrl, setSuccessUrl] = useState("");
-  const [addrs, setAddrs] = useState<Partial<Record<Coin, string>>>({});
+  const [solAddr, setSolAddr] = useState("");
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [testAmount, setTestAmount] = useState("1.00");
@@ -54,9 +32,7 @@ export default function Dashboard() {
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
   const loadInvoices = useCallback(async () => {
-    try {
-      setInvoices((await merchantCall<{ invoices: InvoiceRow[] }>("invoices")).invoices);
-    } catch { /* non-fatal */ }
+    try { setInvoices((await merchantCall<{ invoices: InvoiceRow[] }>("invoices")).invoices); } catch { /* non-fatal */ }
   }, []);
 
   const load = useCallback(async () => {
@@ -64,7 +40,7 @@ export default function Dashboard() {
     setInfo(i);
     setName(i.merchant?.name ?? "");
     setSuccessUrl(i.merchant?.success_url ?? "");
-    setAddrs(i.addresses);
+    setSolAddr(i.addresses.SOL ?? "");
     if (i.merchant) void loadInvoices();
   }, [loadInvoices]);
 
@@ -72,141 +48,143 @@ export default function Dashboard() {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return nav("/login", { replace: true });
       setEmail(data.session.user.email ?? "");
-      try {
-        await load();
-      } catch (e) {
-        setMsg({ kind: "error", text: describe(e) });
-      }
+      try { await load(); } catch (e) { setMsg({ kind: "error", text: describe(e) }); }
       setReady(true);
     });
   }, [nav, load]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setBusy("save");
-    setMsg(null);
+    setBusy("save"); setMsg(null);
     try {
-      const r = await merchantCall<{ created: boolean; api_key?: string }>("save", { name, success_url: successUrl, addresses: addrs });
+      const r = await merchantCall<{ created: boolean; api_key?: string }>("save", { name, success_url: successUrl, addresses: { SOL: solAddr } });
       if (r.api_key) setApiKey(r.api_key);
-      setMsg({ kind: "ok", text: r.created ? "Account created. Copy your API key below." : "Saved." });
+      setMsg({ kind: "ok", text: r.created ? "Account created. Copy your API key above." : "Saved." });
       await load();
-    } catch (err) {
-      setMsg({ kind: "error", text: describe(err) });
-    } finally {
-      setBusy(null);
-    }
+    } catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
   }
 
   async function rotate() {
     if (!confirm("Create a new API key? The old key stops working immediately.")) return;
     setBusy("rotate");
-    try {
-      setApiKey((await merchantCall<{ api_key: string }>("rotate_key")).api_key);
-      setMsg(null);
-    } catch (err) {
-      setMsg({ kind: "error", text: describe(err) });
-    } finally {
-      setBusy(null);
-    }
+    try { setApiKey((await merchantCall<{ api_key: string }>("rotate_key")).api_key); setMsg(null); }
+    catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
   }
 
   async function testInvoice() {
-    setBusy("test");
-    setMsg(null);
+    setBusy("test"); setMsg(null);
     try {
       const r = await merchantCall<{ invoice_id: string }>("test_invoice", { amount: testAmount, currency: "USD" });
       window.open(`/pay/${r.invoice_id}`, "_blank");
       void loadInvoices();
-    } catch (err) {
-      setMsg({ kind: "error", text: describe(err) });
-    } finally {
-      setBusy(null);
-    }
+    } catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
   }
 
-  if (!ready) return <main className="card"><p className="muted">Loading…</p></main>;
+  const stats = useMemo(() => {
+    const paid = invoices.filter((i) => i.status === "paid");
+    const total = paid.reduce((n, i) => n + Number(i.fiat_amount), 0);
+    return { paid: paid.length, pending: invoices.filter((i) => i.status === "pending").length, total, cur: paid[0]?.fiat_currency ?? "USD" };
+  }, [invoices]);
+
+  if (!ready) return (<><div className="bg-aurora" /><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
   const hasMerchant = !!info?.merchant;
+  const mainnet = info?.network === "mainnet";
 
   return (
-    <main className="card wide">
-      <div className="row between">
-        <h1>Payoria</h1>
-        <button className="ghost" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}>Log out</button>
-      </div>
-      <p className="muted left">{email} · network: <strong>{info?.network ?? "testnet"}</strong>{info?.network !== "mainnet" && " (test funds only)"}</p>
-
-      {apiKey && (
-        <div className="notice good left">
-          <strong>Your API key. Copy it now, it is shown only once.</strong>
-          <CopyBox text={apiKey} />
-          <p className="small">Use it as <code>Authorization: Bearer &lt;key&gt;</code> when calling <code>create-invoice</code> from your backend.</p>
+    <>
+      <div className="bg-aurora" /><div className="bg-grid" />
+      <header className="nav">
+        <div className="container nav-in">
+          <Logo to="/dashboard" />
+          <div className="row">
+            <span className={`net-badge ${mainnet ? "" : "test"}`}><i />{mainnet ? "Solana mainnet" : "Solana devnet (test)"}</span>
+            <button className="btn sm ghost" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}>Log out</button>
+          </div>
         </div>
-      )}
+      </header>
 
-      <form onSubmit={save} className="form left">
-        <h2>{hasMerchant ? "Your business" : "Set up your business"}</h2>
-        <label>
-          Business name
-          <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          Success URL <span className="muted small">(optional, customers return here after paying)</span>
-          <input type="url" placeholder="https://yourshop.com/thanks" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
-        </label>
-        <h2>Where you receive payments</h2>
-        <p className="muted small">Paste your own address for each coin you want to accept. Customers pay straight to it. Leave blank to turn a coin off.</p>
-        {COIN_FIELDS.map((f) => (
-          <label key={f.coin}>
-            {f.label}
-            <input
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              value={addrs[f.coin] ?? ""}
-              onChange={(e) => setAddrs({ ...addrs, [f.coin]: e.target.value })}
-            />
-            <span className="muted small">{f.hint}</span>
-          </label>
-        ))}
-        <button disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save changes" : "Create account"}</button>
-      </form>
+      <main className="container dash">
+        <div className="dash-head">
+          <div>
+            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payoria"}</h1>
+            <p className="muted">{email}</p>
+          </div>
+        </div>
 
-      {msg && <p className={`${msg.kind === "error" ? "warn" : "ok"} left pre`}>{msg.text}</p>}
+        {apiKey && (
+          <div className="notice good" style={{ marginBottom: "1.2rem" }}>
+            <strong>Your API key. Copy it now, it is shown only once.</strong>
+            <div className="row"><code className="addr">{apiKey}</code><CopyButton text={apiKey} /></div>
+            <p className="small">Use it as <code>Authorization: Bearer &lt;key&gt;</code> when calling <code>create-invoice</code> from your backend.</p>
+          </div>
+        )}
 
-      {hasMerchant && (
-        <>
-          <section className="left">
-            <h2>Try a test checkout</h2>
-            <p className="muted small">Creates an invoice for your account and opens the customer checkout page in a new tab.</p>
-            <div className="row">
-              <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" />
-              <span className="muted">USD</span>
-              <button type="button" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
-            </div>
-          </section>
+        {hasMerchant && (
+          <div className="stats">
+            <div className="stat"><span className="muted small">Paid invoices</span><b>{stats.paid}</b></div>
+            <div className="stat"><span className="muted small">Total received</span><b className="grad-text">{stats.total.toFixed(2)} {stats.cur}</b></div>
+            <div className="stat"><span className="muted small">Awaiting payment</span><b>{stats.pending}</b></div>
+          </div>
+        )}
 
-          <section className="left">
-            <div className="row between">
-              <h2>Recent invoices</h2>
-              <button type="button" className="ghost" onClick={loadInvoices}>Refresh</button>
-            </div>
-            {invoices.length === 0 && <p className="muted small">No invoices yet.</p>}
-            {invoices.map((i) => (
-              <div className="invoice" key={i.id}>
-                <span>{i.fiat_amount} {i.fiat_currency}</span>
-                <span className="muted small">{i.chosen_coin ? `${i.coin_amount} ${i.chosen_coin}` : "no coin chosen"}</span>
-                <span className={i.status === "paid" ? "ok" : i.status === "expired" ? "warn" : "muted"}>{i.status}</span>
+        <div className="dash-grid">
+          <div className="stack">
+            <form onSubmit={save} className="panel">
+              <h2>{hasMerchant ? "Your business" : "Set up your business"}</h2>
+              <p className="muted small">Customers pay straight to your Solana wallet. Payoria never holds your funds.</p>
+              <div className="form">
+                <label>Business name
+                  <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <label>Solana wallet address
+                  <input required spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder="Your SOL receiving address" value={solAddr} onChange={(e) => setSolAddr(e.target.value)} />
+                </label>
+                <label>Success URL <span className="muted small">(optional, customers return here after paying)</span>
+                  <input type="url" placeholder="https://yourshop.com/thanks" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
+                </label>
+                <button className="btn" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save changes" : "Create account"}</button>
               </div>
-            ))}
-          </section>
+              {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ marginTop: "1rem" }}>{msg.text}</p>}
+            </form>
 
-          <section className="left">
-            <h2>API key</h2>
-            <p className="muted small">Lost your key? Creating a new one invalidates the old one.</p>
-            <button type="button" className="ghost" disabled={busy !== null} onClick={rotate}>Create new API key</button>
-          </section>
-        </>
-      )}
-    </main>
+            {hasMerchant && (
+              <div className="panel">
+                <h2>API key</h2>
+                <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
+                <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={rotate}>Create new API key</button>
+              </div>
+            )}
+          </div>
+
+          {hasMerchant && (
+            <div className="stack">
+              <div className="panel">
+                <h2>Try a test checkout</h2>
+                <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
+                <div className="row" style={{ marginTop: "0.9rem" }}>
+                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 120 }} />
+                  <span className="muted">USD</span>
+                  <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
+                </div>
+              </div>
+
+              <div className="panel">
+                <div className="row between"><h2>Recent invoices</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
+                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No invoices yet. Try a test checkout above.</p>}
+                <div className="table">
+                  {invoices.map((i) => (
+                    <div className="trow" key={i.id}>
+                      <strong>{i.fiat_amount} {i.fiat_currency}</strong>
+                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "no payment started"}</span>
+                      <span className={`status ${i.status}`}>{i.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </>
   );
 }

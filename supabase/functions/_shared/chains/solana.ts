@@ -39,14 +39,39 @@ interface ParsedTx {
   meta: { err: unknown; preBalances: number[]; postBalances: number[] } | null;
 }
 
+// The public Solana RPC rate-limits hard (HTTP 429), and several invoices often wait on the same address.
+// So: one signatures lookup per address is shared for a few seconds (the in-flight promise is cached too, so
+// parallel invoices don't each fire their own), and finalized transactions are immutable so they are cached.
+const SIG_TTL_MS = 15_000;
+const sigCache = new Map<string, { at: number; p: Promise<SigInfo[]> }>();
+const txCache = new Map<string, ParsedTx>();
+const TX_CACHE_MAX = 500;
+
+function signaturesFor(account: string): Promise<SigInfo[]> {
+  const hit = sigCache.get(account);
+  if (hit && Date.now() - hit.at < SIG_TTL_MS) return hit.p;
+  const p = rpc<SigInfo[]>("getSignaturesForAddress", [account, { limit: 25, commitment: "finalized" }]);
+  sigCache.set(account, { at: Date.now(), p });
+  p.catch(() => { if (sigCache.get(account)?.p === p) sigCache.delete(account); });
+  return p;
+}
+
 /** Successful signatures newer than the invoice lock (with clock-skew slack). */
 async function recentSignatures(account: string, lockedAt: number): Promise<SigInfo[]> {
-  const sigs = await rpc<SigInfo[]>("getSignaturesForAddress", [account, { limit: 25, commitment: "finalized" }]);
+  const sigs = await signaturesFor(account);
   return sigs.filter((s) => !s.err && s.blockTime !== null && s.blockTime >= lockedAt - cfg.timeSlackSeconds).slice(0, 10);
 }
 
-const getTx = (signature: string) =>
-  rpc<ParsedTx | null>("getTransaction", [signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }]);
+async function getTx(signature: string): Promise<ParsedTx | null> {
+  const cached = txCache.get(signature);
+  if (cached) return cached;
+  const tx = await rpc<ParsedTx | null>("getTransaction", [signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }]);
+  if (tx) {
+    if (txCache.size >= TX_CACHE_MAX) txCache.delete(txCache.keys().next().value as string);
+    txCache.set(signature, tx);
+  }
+  return tx;
+}
 
 export interface Candidate { sig: string; delta: bigint; blockTime: number }
 

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LegalFooterLinks } from "./Legal";
@@ -8,7 +9,6 @@ import { CountUp, ScrubText, useReveal, useScrollVars, useScrub, useStep } from 
 // Webhooks are intentionally not built (merchants confirm via /invoice-status).
 // All numbers shown in the mock-ups are sample data, not real transactions.
 
-const PARALLAX = 0.07; // keep in sync with .hero4-phone in styles.css
 const GLIDE_AT = 120;  // px from the top of the window where the orb leaves the phone
 
 const TOOLS: { name: string; line: string }[] = [
@@ -101,15 +101,19 @@ export default function Landing() {
       // The orb stays locked in its spot on the phone screen until that spot is about to scroll out of view
       // (its top reaches GLIDE_AT px from the top of the window). Only then does it glide to the big position,
       // arriving exactly when the scroll section's stage is in place.
-      const docTopA = a.top + window.scrollY * (1 - PARALLAX);
-      const startScroll = Math.min((docTopA - GLIDE_AT) / (1 - PARALLAX), scrubTop - 200);
+      const docTopA = a.top + window.scrollY;
+      const startScroll = Math.min(docTopA - GLIDE_AT, scrubTop - 200);
       const t = Math.min(1, Math.max(0, (window.scrollY - startScroll) / Math.max(1, scrubTop - startScroll)));
       const e = t * t * (3 - 2 * t);
       const big = b.width || 1;
       const x = lerp(a.left, b.left, e), y = lerp(a.top, b.top, e);
       const scale = lerp(a.width || 150, big, e) / big;
       g.style.width = g.style.height = `${big}px`;
-      g.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+      // Until it lands the orb is absolutely positioned in the document, so it scrolls natively with the page
+      // (no lag behind the compositor); once it has landed in the sticky stage it is fixed to the viewport.
+      const fixed = t >= 1;
+      g.style.position = fixed ? "fixed" : "absolute";
+      g.style.transform = `translate3d(${x}px, ${fixed ? y : y + window.scrollY}px, 0) scale(${scale})`;
       g.style.opacity = b.bottom < -50 || a.top > window.innerHeight + 400 && e < 0.01 ? "0" : "1";
       const p = parseFloat(S.style.getPropertyValue("--p")) || 0;
       gi.style.transform = `perspective(1400px) translate3d(${-0.14 * window.innerWidth * p}px, ${-0.03 * window.innerHeight * p}px, 0) rotateX(${18 * p}deg) rotateZ(${-24 * p}deg) scale(${1 - 0.3 * p})`;
@@ -130,7 +134,7 @@ export default function Landing() {
   return (
     <>
       <div className="progress-bar" />
-      <div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={1.35} dotSize={1.6} /></div></div>
+      {createPortal(<div className="glide" ref={glideRef} aria-hidden="true"><div ref={glideInner}><Orb size={bigOrb} state="idle" speed={0.3} density={1.35} dotSize={1.6} /></div></div>, document.body)}
       <header className="nav">
         <div className="container nav-in">
           <Logo />

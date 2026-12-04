@@ -64,7 +64,7 @@ code { font-family: var(--mono); font-size: 0.86em; background: #14142a; padding
 .hero4 .sub { margin: 1.5rem auto 2rem; max-width: 46ch; font-size: 1.2rem; color: var(--muted); }
 .hero4-glow { position: absolute; left: 50%; bottom: -8%; width: min(1500px, 150vw); height: 70%; transform: translateX(-50%); background: radial-gradient(ellipse at 50% 100%, rgba(124,77,255,0.85), rgba(90,60,220,0.35) 38%, transparent 68%); filter: blur(30px); z-index: 1; animation: breathe 7s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: 0.72; } }
-.hero4-phone { position: relative; z-index: 2; width: min(360px, 82vw); margin: 3rem auto 0; height: 440px; clip-path: inset(-300px -400px 0 -400px); transform: translateY(calc(var(--scroll) * 0.07px)); }
+.hero4-phone { position: relative; z-index: 2; width: min(360px, 82vw); margin: 3rem auto 0; height: 440px; clip-path: inset(-300px -400px 0 -400px); }
 .sample { position: absolute; right: 0; bottom: 0.4rem; font-size: 0.62rem; color: var(--dim); }
 
 .phone { position: relative; width: 100%; border: 6px solid #1a1a29; border-bottom: 0; border-radius: 52px 52px 0 0; background: linear-gradient(180deg, #0d0d16, #08080f); padding: 0.9rem 1.1rem 0; text-align: left; box-shadow: 0 0 0 1px #34344a inset, 0 -10px 80px -10px var(--glow); animation: phone-in 1.2s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -94,7 +94,7 @@ code { font-family: var(--mono); font-size: 0.86em; background: #14142a; padding
 .scrub-stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; justify-items: center; gap: 2.5rem; padding: 0 1.2rem; overflow: hidden; }
 .scrub-glow { position: absolute; inset: 0; z-index: 0; background: radial-gradient(60% 55% at 50% 38%, rgba(124,77,255,calc(0.25 + var(--p) * 0.3)), transparent 70%); }
 .scrub-slot { position: relative; z-index: 1; visibility: hidden; }
-.glide { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 60px rgba(139,92,246,0.55)); will-change: transform; }
+.glide { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 60px rgba(139,92,246,0.55)); will-change: transform; }
 .glide > div { transform-origin: 50% 50%; will-change: transform; }
 .scrub-words { position: relative; z-index: 1; max-width: 22ch; font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.12; text-align: center; max-width: 24ch; }
 .scrub-text span { --w: calc(var(--p) * var(--n) * 1.5 - var(--i) - 0.5); opacity: clamp(0.22, calc(0.22 + var(--w)), 1); transition: opacity 0.1s linear; }

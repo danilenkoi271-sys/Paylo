@@ -4,6 +4,7 @@ import CopyButton from "../components/CopyButton";
 import { LogoMark } from "../components/Logo";
 import Orb from "../components/Orb";
 import QrCode from "../components/QrCode";
+import { LegalFooterLinks } from "./Legal";
 import { ApiError, checkPayment, getInvoice, getStatus, selectCoin, type InvoiceView } from "../lib/api";
 
 const STATUS_POLL_MS = 5000;
@@ -33,6 +34,7 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
           {right}
         </div>
         {children}
+        <p className="pay-legal"><LegalFooterLinks /></p>
       </div>
     </main>
   );

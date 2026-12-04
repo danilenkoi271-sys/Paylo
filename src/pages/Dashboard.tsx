@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import CopyButton from "../components/CopyButton";
 import InstallPrompt from "../components/InstallPrompt";
 import Logo from "../components/Logo";
+import { LegalFooterLinks } from "./Legal";
 import RevenueChart from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
@@ -189,6 +190,7 @@ export default function Dashboard() {
           )}
         </div>
       </main>
+      <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>
     </>
   );
 }

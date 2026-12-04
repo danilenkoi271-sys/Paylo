@@ -179,3 +179,17 @@ input:focus { outline: none; border-color: #fff; }
 .products { display: grid; gap: 0.5rem; }
 .product-row input:first-child { flex: 1; min-width: 0; }
 .prompt-box { width: 100%; margin-top: 0.9rem; background: #000; color: #cfcfd4; border: 1px solid var(--line); border-radius: 3px; padding: 0.7rem; font-family: var(--mono); font-size: 0.72rem; line-height: 1.5; resize: vertical; }
+
+/* legal */
+.legal-links { display: inline-flex; gap: 1rem; }
+.legal-links a { color: var(--muted); text-decoration: none; font-size: 0.75rem; }
+.legal-links a:hover { color: var(--text); text-decoration: underline; }
+.footer-r { display: inline-flex; gap: 1.4rem; flex-wrap: wrap; align-items: center; }
+.pay-legal { margin-top: 0.9rem; text-align: center; }
+.legal { max-width: 760px; padding: 3rem 0 4rem; }
+.legal h1 { font-size: 2.2rem; margin-bottom: 0.5rem; }
+.legal section { margin-top: 2rem; }
+.legal h2 { font-size: 1.05rem; margin-bottom: 0.6rem; letter-spacing: -0.02em; }
+.legal p, .legal li { color: #c9c9ce; font-size: 0.93rem; line-height: 1.65; margin-bottom: 0.6rem; }
+.legal ul { padding-left: 1.2rem; margin: 0.4rem 0 0.8rem; }
+.legal b { color: var(--text); font-weight: 600; }

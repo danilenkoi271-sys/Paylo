@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { LegalFooterLinks } from "./Legal";
 import Logo from "../components/Logo";
 import Orb, { type OrbState } from "../components/Orb";
 import { useReveal, useScrollVars } from "../hooks/useScroll";
@@ -153,7 +154,7 @@ export default function Landing() {
       <footer className="footer">
         <div className="container footer-in">
           <Logo size={22} />
-          <span>test build · payments are real SOL on the configured network, use small amounts</span>
+          <span className="footer-r"><span>test build · payments are real SOL, use small amounts</span><LegalFooterLinks /></span>
         </div>
       </footer>
     </>

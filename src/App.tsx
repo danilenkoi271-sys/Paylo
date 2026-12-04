@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
+import { Privacy, Terms } from "./pages/Legal";
 import Pay from "./pages/Pay";
 
 // TODO(planned, not built yet): merchant-facing integration docs page and a copy-paste prompt for
@@ -12,6 +13,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/pay/:invoiceId" element={<Pay />} />
       <Route path="*" element={<Landing />} />
     </Routes>

@@ -99,7 +99,11 @@ export const TERMS: Section[] = [
   { title: "19. Governing law and disputes", body: <>
     <P>These Terms are governed by the laws of {LEGAL.governingLaw}, without regard to conflict-of-law rules. The courts located there have exclusive jurisdiction, except where mandatory consumer law gives you the right to bring a claim elsewhere. Before starting a formal claim, please contact us at {contactEmail} so we can try to resolve the issue informally.</P>
   </> },
-  { title: "20. General", body: <>
+  { title: "20. No affiliation; names and trademarks", body: <>
+    <P>{N} is an independent service. We are not affiliated with, endorsed by, sponsored by or otherwise connected to any other company, product, service or project that uses the same or a similar name, including any business that trades as "Payfi", "PayFi", "Payfy" or something similar, and "PayFi" is also used generally as a term for blockchain-based payments. Any resemblance of names is coincidental. If you are looking for another company with a similar name, you have reached the wrong site.</P>
+    <P>We are likewise not affiliated with, endorsed by or partnered with the Solana Foundation, Solana Labs, PayPal, Stripe, Google, Supabase, Lovable, Binance, or any wallet, exchange or other third party named or referred to on our site or in these documents. Third-party names and marks belong to their owners and are used only to describe compatibility or the services we rely on.</P>
+  </> },
+  { title: "21. General", body: <>
     <P>These Terms and the Privacy Policy are the whole agreement between you and {N} about the Service. If a provision is found unenforceable, the rest remains in effect. Our failure to enforce a right is not a waiver. You may not assign these Terms without our consent; we may assign them in connection with a business transfer. We are not liable for failures caused by events beyond our reasonable control. Notices to us go to {contactEmail}.</P>
   </> },
 ];

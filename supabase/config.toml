@@ -1,0 +1,18 @@
+project_id = "payoria"
+
+# Every function authenticates itself (merchant API key, admin secret, cron secret) or is
+# intentionally public with its own input validation, so the platform JWT check is off.
+[functions.create-invoice]
+verify_jwt = false
+[functions.invoice-status]
+verify_jwt = false
+[functions.get-invoice]
+verify_jwt = false
+[functions.select-coin]
+verify_jwt = false
+[functions.create-merchant]
+verify_jwt = false
+[functions.poll-payments]
+verify_jwt = false
+[functions.verify-endpoints]
+verify_jwt = false

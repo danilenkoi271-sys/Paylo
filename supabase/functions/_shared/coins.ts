@@ -11,10 +11,13 @@ export interface CoinInfo {
   /** Max random "dust" (lamports) added to the amount so concurrent invoices to the same address stay
    *  distinguishable. 99,999 lamports is about $0.007 at $65/SOL. */
   dustMax: bigint;
+  /** Locked amounts are always a multiple of this many base units, so they show with one digit fewer
+   *  (SOL: 8 decimals, which exchanges like Kraken accept for withdrawals). */
+  step: bigint;
 }
 
 export const COINS: Record<Coin, CoinInfo> = {
-  SOL: { label: "Solana", decimals: 9, priceSymbol: "SOLUSDT", dustMax: 99999n },
+  SOL: { label: "Solana", decimals: 9, priceSymbol: "SOLUSDT", dustMax: 99999n, step: 10n },
 };
 
 /** Wallet-scannable Solana Pay URI. Built server side so the client never composes address or amount. */

@@ -53,3 +53,13 @@ Deno.test("ceilDiv", () => {
   assertEquals(ceilDiv(10n, 5n), 2n);
   assertEquals(ceilDiv(11n, 5n), 3n);
 });
+
+Deno.test("amounts are rounded to 8 SOL decimals", async () => {
+  const { ceilToStep, formatSol } = await import("./amounts.ts");
+  const eq = (a: unknown, b: unknown) => { if (a !== b) throw new Error(`${a} !== ${b}`); };
+  eq(ceilToStep(283104512n, 10n), 283104520n);
+  eq(ceilToStep(283104510n, 10n), 283104510n);
+  eq(formatSol(283104520n), "0.28310452");
+  eq(formatSol(1_000_000_000n), "1.00000000");
+  eq(formatSol(283104512n), "0.283104512"); // legacy odd amount keeps 9 digits
+});

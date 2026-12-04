@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { COINS, paymentUri, type Coin } from "./coins.ts";
-import { formatBase } from "./amounts.ts";
+import { formatSol } from "./amounts.ts";
 
 let client: SupabaseClient | null = null;
 /** Service-role client. All writes go through edge functions; queries are parameterized by supabase-js. */
@@ -45,7 +45,7 @@ export async function invoiceView(inv: InvoiceRow) {
   const available = (addrs ?? []).map((a) => a.coin as Coin).filter((c) => c in COINS);
   let lock = null;
   if (inv.chosen_coin && inv.coin_address && inv.coin_amount_base !== null) {
-    const amount = formatBase(BigInt(inv.coin_amount_base), COINS[inv.chosen_coin].decimals);
+    const amount = formatSol(BigInt(inv.coin_amount_base));
     lock = {
       coin: inv.chosen_coin,
       label: COINS[inv.chosen_coin].label,

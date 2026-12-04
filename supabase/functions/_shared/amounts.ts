@@ -43,3 +43,11 @@ export function randomDust(max: bigint): bigint {
   const r = (BigInt(buf[0]) << 32n) | BigInt(buf[1]);
   return (r % max) + 1n;
 }
+
+/** Round up to a multiple of `step`. */
+export const ceilToStep = (x: bigint, step: bigint): bigint => ceilDiv(x, step) * step;
+
+/** Lamports -> the amount shown to customers. Multiples of 10 lamports show with 8 decimals (what we lock now);
+ *  older odd amounts keep all 9 so nothing is ever rounded in the display. */
+export const formatSol = (lamports: bigint): string =>
+  lamports % 10n === 0n ? formatBase(lamports / 10n, 8) : formatBase(lamports, 9);

@@ -3,7 +3,7 @@
 // "dust", and LOCKS coin, amount and address on the invoice for LOCK_MINUTES. Nothing here comes from the client
 // except the invoice id and the coin symbol. One lock per invoice: picking again returns the same lock.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { formatBase, parseDecimal, randomDust } from "../_shared/amounts.ts";
+import { ceilToStep, formatBase, parseDecimal, randomDust } from "../_shared/amounts.ts";
 import { COINS, isCoin } from "../_shared/coins.ts";
 import { cfg } from "../_shared/config.ts";
 import { db, invoiceView, type InvoiceRow } from "../_shared/db.ts";
@@ -52,8 +52,10 @@ Deno.serve(async (req) => {
   const info = COINS[coin];
   const now = new Date();
   const lockedUntil = new Date(now.getTime() + cfg.lockMinutes * 60_000);
+  // Amount and dust are both multiples of info.step (10 lamports), so the customer types 8 decimals, not 9.
+  const baseRounded = ceilToStep(q.baseAmount, info.step);
   for (let attempt = 0; attempt < MAX_DUST_RETRIES; attempt++) {
-    const base = q.baseAmount + randomDust(info.dustMax);
+    const base = baseRounded + randomDust(info.dustMax / info.step) * info.step;
     const human = formatBase(base, info.decimals); // display column; matching uses coin_amount_base
     const { data: upd, error: uErr } = await db().from("invoices").update({
       chosen_coin: coin,

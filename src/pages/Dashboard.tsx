@@ -1,7 +1,9 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CopyButton from "../components/CopyButton";
+import InstallPrompt from "../components/InstallPrompt";
 import Logo from "../components/Logo";
+import RevenueChart from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
 
@@ -64,8 +66,8 @@ export default function Dashboard() {
     } catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
   }
 
-  async function rotate() {
-    if (!confirm("Create a new API key? The old key stops working immediately.")) return;
+  async function rotate(skipConfirm = false) {
+    if (!skipConfirm && !confirm("Create a new API key? The old key stops working immediately.")) return;
     setBusy("rotate");
     try { setApiKey((await merchantCall<{ api_key: string }>("rotate_key")).api_key); setMsg(null); }
     catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
@@ -151,13 +153,15 @@ export default function Dashboard() {
               <div className="panel">
                 <h2>API key</h2>
                 <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
-                <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={rotate}>Create new API key</button>
+                <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={() => rotate()}>Create new API key</button>
               </div>
             )}
+            {hasMerchant && <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />}
           </div>
 
           {hasMerchant && (
             <div className="stack">
+              <RevenueChart refreshKey={stats.paid} />
               <div className="panel">
                 <h2>Try a test checkout</h2>
                 <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>

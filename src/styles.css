@@ -155,7 +155,9 @@ input:focus { outline: none; border-color: #fff; }
 .fact .lab { display: block; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.2rem; }
 .fact .v { display: flex; align-items: center; gap: 0.4rem; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; min-width: 0; }
 .fact .v span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pay-status { display: flex; align-items: center; gap: 0.6rem; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+.pay-actions { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); display: grid; gap: 0.8rem; position: relative; }
+.pay-actions .btn { padding: 0.85rem 1rem; font-size: 0.9rem; }
+.pay-status { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0; font-size: 0.85rem; color: var(--muted); }
 .pay-status .orb { flex: none; }
 .pay-status.done { color: var(--green); }
 .pay-note { margin-top: 0.7rem; font-size: 0.75rem; color: var(--muted); line-height: 1.45; }
@@ -165,3 +167,15 @@ input:focus { outline: none; border-color: #fff; }
 
 .orb { display: inline-block; line-height: 0; } .orb svg { display: block; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .hero h1 span > i { animation: none; transform: none; } html { scroll-behavior: auto; } }
+
+/* revenue chart */
+.chart-total { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.04em; margin: 0.5rem 0 0.6rem; }
+.chart-total small { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+.chart-svg { display: block; width: 100%; height: 64px; }
+.chart-svg .bar { fill: #26262a; }
+.chart-svg .bar.on { fill: #fff; }
+.chart-axis { display: flex; justify-content: space-between; margin-top: 0.4rem; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+/* install prompt */
+.products { display: grid; gap: 0.5rem; }
+.product-row input:first-child { flex: 1; min-width: 0; }
+.prompt-box { width: 100%; margin-top: 0.9rem; background: #000; color: #cfcfd4; border: 1px solid var(--line); border-radius: 3px; padding: 0.7rem; font-family: var(--mono); font-size: 0.72rem; line-height: 1.5; resize: vertical; }

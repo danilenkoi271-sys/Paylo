@@ -170,8 +170,10 @@ export default function Pay() {
           <div className="fact"><span className="lab">To address</span><div className="v"><span title={lock.address}>{short(lock.address)}</span><CopyButton text={lock.address} /></div></div>
         </div>
       </div>
-      <button className="btn block" disabled={checking} onClick={iHavePaid}>{checking ? "Checking…" : "I have paid"}</button>
-      <div className="pay-status"><Orb size={28} state={checking ? "working" : checkNote ? "retrying" : "waiting"} /><span>{checking ? "Checking the blockchain…" : checkNote ?? "Send the payment, then press the button."}</span></div>
+      <div className="pay-actions">
+        <button className="btn block" disabled={checking} onClick={iHavePaid}>{checking ? "Checking…" : "I have paid"}</button>
+        <div className="pay-status"><Orb size={28} state={checking ? "working" : checkNote ? "retrying" : "waiting"} /><span>{checking ? "Checking the blockchain…" : checkNote ?? "Send the payment, then press the button."}</span></div>
+      </div>
       <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one.</p>
     </Shell>
   );

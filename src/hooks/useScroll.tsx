@@ -56,3 +56,51 @@ export function CountUp({ to, suffix = "", ms = 1400 }: { to: number; suffix?: s
   }, [to, ms]);
   return <span ref={ref}>{n.toLocaleString("en-US")}{suffix}</span>;
 }
+
+/** Scroll scrub: sets --p (0..1) on the element while its tall section scrolls past (sticky-stage pattern). */
+export function useScrub<T extends HTMLElement>(ref: React.RefObject<T | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const span = Math.max(1, r.height - window.innerHeight);
+      el.style.setProperty("--p", String(Math.min(1, Math.max(0, -r.top / span))));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); if (raf) cancelAnimationFrame(raf); };
+  }, [ref]);
+}
+
+/** Words that light up one after another as --p (on a parent) goes 0 to 1. Pure CSS after the split. */
+export function ScrubText({ text, className = "" }: { text: string; className?: string }) {
+  const words = text.split(" ");
+  return (
+    <p className={`scrub-text ${className}`} style={{ ["--n" as string]: words.length }}>
+      {words.map((w, i) => <span key={i} style={{ ["--i" as string]: i }}>{w} </span>)}
+    </p>
+  );
+}
+
+/** Returns which of `count` equal slices of --p we are in, for step highlighting. */
+export function useStep<T extends HTMLElement>(ref: React.RefObject<T | null>, count: number) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const on = () => {
+      const r = el.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+      setStep(Math.min(count - 1, Math.floor(p * count)));
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [ref, count]);
+  return step;
+}

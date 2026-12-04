@@ -97,7 +97,7 @@ export default function Dashboard() {
     <>
       
       <header className="nav">
-        <div className="container nav-in">
+        <div className="container nav-in app">
           <Logo to="/dashboard" />
           <div className="row">
             <span className={`net-badge ${mainnet ? "" : "test"}`}><i />{mainnet ? "Solana mainnet" : "Solana devnet (test)"}</span>

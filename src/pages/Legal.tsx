@@ -16,7 +16,7 @@ function LegalPage({ title, sections, other }: { title: string; sections: { titl
   return (
     <>
       <header className="nav">
-        <div className="container nav-in">
+        <div className="container nav-in app">
           <Logo />
           <Link className="btn sm ghost" to="/">Back</Link>
         </div>

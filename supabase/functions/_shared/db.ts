@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import type { Coin } from "./coins.ts";
-import { COINS, coinSupported, paymentUri } from "./coins.ts";
+import { COINS, paymentUri, type Coin } from "./coins.ts";
 import { formatBase } from "./amounts.ts";
 
 let client: SupabaseClient | null = null;
@@ -41,7 +40,7 @@ export async function invoiceView(inv: InvoiceRow) {
     db().from("merchants").select("name").eq("id", inv.merchant_id).maybeSingle(),
     db().from("merchant_addresses").select("coin").eq("merchant_id", inv.merchant_id),
   ]);
-  const available = (addrs ?? []).map((a) => a.coin as Coin).filter(coinSupported);
+  const available = (addrs ?? []).map((a) => a.coin as Coin).filter((c) => c in COINS);
   let lock = null;
   if (inv.chosen_coin && inv.coin_address && inv.coin_amount_base !== null) {
     const amount = formatBase(BigInt(inv.coin_amount_base), COINS[inv.chosen_coin].decimals);
@@ -50,7 +49,7 @@ export async function invoiceView(inv: InvoiceRow) {
       label: COINS[inv.chosen_coin].label,
       amount,
       address: inv.coin_address,
-      payment_uri: paymentUri(inv.chosen_coin, inv.coin_address, amount),
+      payment_uri: paymentUri(inv.coin_address, amount),
     };
   }
   let redirectUrl: string | null = null;

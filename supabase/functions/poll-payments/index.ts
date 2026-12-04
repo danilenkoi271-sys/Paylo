@@ -3,7 +3,7 @@
 // checked at most every MIN_RECHECK_SECONDS (claim_due_invoices pushes next_check_at forward), with
 // exponential backoff after errors. Paid and expired invoices are never polled again.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { ChainError, findPayment } from "../_shared/chains/index.ts";
+import { ChainError, findSolPayment } from "../_shared/chains/solana.ts";
 import { cfg } from "../_shared/config.ts";
 import { db, type InvoiceRow } from "../_shared/db.ts";
 import { json, preflight, safeEqual } from "../_shared/http.ts";
@@ -12,7 +12,7 @@ const CONCURRENCY = 4;
 
 async function processInvoice(inv: InvoiceRow): Promise<"paid" | "expired" | "pending" | "error"> {
   try {
-    const match = await findPayment(inv);
+    const match = await findSolPayment(inv);
     if (match) {
       const { error } = await db().from("invoices").update({
         status: "paid", paid_at: new Date().toISOString(), tx_hash: match.txHash, check_failures: 0,

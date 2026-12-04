@@ -4,7 +4,7 @@
 // except the invoice id and the coin symbol. One lock per invoice: picking again returns the same lock.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { formatBase, parseDecimal, randomDust } from "../_shared/amounts.ts";
-import { COINS, coinSupported, isCoin } from "../_shared/coins.ts";
+import { COINS, isCoin } from "../_shared/coins.ts";
 import { cfg } from "../_shared/config.ts";
 import { db, invoiceView, type InvoiceRow } from "../_shared/db.ts";
 import { json, preflight, readJson, UUID_RE } from "../_shared/http.ts";
@@ -34,7 +34,6 @@ Deno.serve(async (req) => {
   if (row.status !== "pending" || new Date(row.expires_at).getTime() <= Date.now()) {
     return json({ error: "invoice_not_payable", status: row.status }, 409);
   }
-  if (!coinSupported(coin)) return json({ error: "coin_unavailable" }, 400);
 
   const { data: addr } = await db().from("merchant_addresses")
     .select("address").eq("merchant_id", row.merchant_id).eq("coin", coin).maybeSingle();

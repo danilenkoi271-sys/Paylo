@@ -3,8 +3,8 @@
 // runs), and reports status, latency, whether the response has the shape the code expects, and any
 // rate-limit headers the provider sent. Self-contained on purpose: no database, no secrets, no shared code.
 //
-// Safety: only fixed hosts are contacted. The optional ?btc= ?ltc= ?sol= parameters let you test with your
-// own address, are strictly validated, and only ever appear in a URL path. Results are cached for 60 s per
+// Safety: only fixed hosts are contacted. The optional ?sol= parameter let you test with your
+// own address, are strictly validated, and only ever appears in an RPC request body. Results are cached for 60 s per
 // instance so this public URL cannot be used to hammer the public APIs. Delete this function before launch.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -24,49 +24,28 @@ interface Check {
 const ADDR_RE = /^[A-Za-z0-9]{20,100}$/;
 const pick = (p: string | null, d: string) => (p && ADDR_RE.test(p) ? p : d);
 
-const MAINNET_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const DEVNET_USDC = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 
 const rpcBody = (method: string, params: unknown[] = []) => ({ jsonrpc: "2.0", id: 1, method, params });
 const rpcOk = (b: any) => (b?.error ? `rpc error: ${b.error.message}` : b?.result === undefined ? "no result field" : null);
-const num = (b: any) => (typeof b === "number" && b > 0 ? null : "expected a positive number");
 const ticker = (symbol: string) => (b: any) =>
   b?.symbol !== symbol ? "symbol mismatch" : typeof b?.price !== "string" || !(Number(b.price) > 0) ? "price missing or not a positive numeric string" : null;
-const txList = (b: any) =>
-  !Array.isArray(b) ? "expected an array of txs"
-    : b.length && !(typeof b[0].txid === "string" && Array.isArray(b[0].vout) && b[0].status) ? "tx objects lack txid/vout/status"
-    : null;
 
-interface Addrs { btc: string; tbtc: string | null; ltc: string | null; tltc: string | null; sol: string }
+interface Addrs { sol: string }
 
 function buildChecks(a: Addrs): Check[] {
   const sol = a.sol;
   const checks: Check[] = [];
   // --- Prices (Binance public market data, no key) ---
-  for (const s of ["BTCUSDT", "LTCUSDT", "SOLUSDT", "EURUSDT", "GBPUSDT"]) {
+  for (const s of ["SOLUSDT", "EURUSDT", "GBPUSDT"]) {
     checks.push({ group: "price", name: `binance ${s}`, method: "GET", url: `https://api.binance.com/api/v3/ticker/price?symbol=${s}`, expect: ticker(s),
       note: s.startsWith("EUR") || s.startsWith("GBP") ? "only needed if you accept EUR/GBP invoices" : undefined });
   }
-  checks.push({ group: "price", name: "binance alt host (data-api.binance.vision) BTCUSDT", method: "GET",
-    url: "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT", expect: ticker("BTCUSDT"),
+  checks.push({ group: "price", name: "binance alt host (data-api.binance.vision) SOLUSDT", method: "GET",
+    url: "https://data-api.binance.vision/api/v3/ticker/price?symbol=SOLUSDT", expect: ticker("SOLUSDT"),
     note: "market-data-only mirror; a fallback if api.binance.com blocks the region Supabase runs in" });
 
-  // --- Bitcoin / Litecoin: mempool.space-style explorers ---
-  const explorers: { id: string; base: string; addr: string | null; param: string }[] = [
-    { id: "btc mainnet", base: "https://mempool.space/api", addr: a.btc, param: "btc" },
-    { id: "btc testnet4", base: "https://mempool.space/testnet4/api", addr: a.tbtc, param: "tbtc" },
-    { id: "ltc mainnet", base: "https://litecoinspace.org/api", addr: a.ltc, param: "ltc" },
-    { id: "ltc testnet", base: "https://litecoinspace.org/testnet/api", addr: a.tltc, param: "tltc" },
-  ];
-  for (const e of explorers) {
-    const group = e.id.startsWith("btc") ? "bitcoin" : "litecoin";
-    checks.push({ group, name: `${e.id} tip height`, method: "GET", url: `${e.base}/blocks/tip/height`, expect: num });
-    checks.push({ group, name: `${e.id} address txs`, method: "GET", url: `${e.base}/address/${e.addr ?? "ADDRESS"}/txs`, expect: txList,
-      skip: e.addr ? undefined : `skipped: add ?${e.param}=<a valid ${e.id} address> to the URL to test this endpoint` });
-  }
-
   // --- Solana JSON-RPC ---
-  for (const [net, url, mint] of [["mainnet-beta", "https://api.mainnet-beta.solana.com", MAINNET_USDC], ["devnet", "https://api.devnet.solana.com", DEVNET_USDC]] as const) {
+  for (const [net, url] of [["mainnet-beta", "https://api.mainnet-beta.solana.com"], ["devnet", "https://api.devnet.solana.com"]] as const) {
     checks.push({ group: "solana", name: `${net} getHealth`, method: "POST", url, body: rpcBody("getHealth"), expect: (b) => (b?.result === "ok" ? null : rpcOk(b) ?? `unexpected result ${JSON.stringify(b?.result)}`) });
     checks.push({ group: "solana", name: `${net} getSignaturesForAddress`, method: "POST", url,
       body: rpcBody("getSignaturesForAddress", [sol, { limit: 1, commitment: "finalized" }]),
@@ -75,9 +54,6 @@ function buildChecks(a: Addrs): Check[] {
       body: rpcBody("getTransaction", ["1111111111111111111111111111111111111111111111111111111111111111111111111111111111111", { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 }]),
       expect: (b) => (b?.error || b?.result === null ? null : "expected an rpc error or null for a bogus signature"),
       note: "bogus signature on purpose: only proves the endpoint answers this method. Real tx parsing is untested until a live payment is polled" });
-    checks.push({ group: "solana", name: `${net} getAccountInfo (USDC mint)`, method: "POST", url,
-      body: rpcBody("getAccountInfo", [mint, { encoding: "base64" }]),
-      expect: (b) => rpcOk(b) ?? (b.result?.value ? null : "USDC mint account not found on this cluster") });
   }
   return checks;
 }
@@ -120,10 +96,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "GET") return new Response('{"error":"method_not_allowed"}', { status: 405, headers });
   const u = new URL(req.url);
-  const opt = (k: string) => { const v = u.searchParams.get(k); return v && ADDR_RE.test(v) ? v : null; };
   const addrs: Addrs = {
-    btc: pick(u.searchParams.get("btc"), "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"), // Bitcoin genesis address
-    tbtc: opt("tbtc"), ltc: opt("ltc"), tltc: opt("tltc"),
     sol: pick(u.searchParams.get("sol"), "1nc1nerator11111111111111111111111111111111"), // Solana incinerator
   };
   const key = JSON.stringify(addrs);
@@ -135,7 +108,7 @@ Deno.serve(async (req) => {
   const body = JSON.stringify({
     generated_at: new Date().toISOString(),
     summary: { total: results.length, ok: results.filter((r) => r.ok).length, failed: failed.length, skipped: skipped.length, failed_names: failed.map((f) => f.name) },
-    how_to_read: "ok=true means HTTP 2xx AND the body has the shape Payoria's code expects. reachable=false means this network cannot reach the host. Testnet and mainnet are both checked; you only need the set matching NETWORK. Optional query params: ?btc= ?tbtc= ?ltc= ?tltc= ?sol= test the address endpoints with your own addresses.",
+    how_to_read: "ok=true means HTTP 2xx AND the body has the shape Payoria's code expects. reachable=false means this network cannot reach the host. Testnet and mainnet are both checked; you only need the set matching NETWORK. Optional query param ?sol=<address> tests the address endpoint with your own wallet.",
     results,
   }, null, 2);
   cache = { at: Date.now(), key, body };

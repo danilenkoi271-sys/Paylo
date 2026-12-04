@@ -55,10 +55,9 @@ Deno.serve(async (req) => {
         successUrl = validSuccessUrl(body.success_url.trim());
         if (!successUrl) return json({ error: "invalid_success_url", detail: "must be an https URL" }, 400);
       }
-      const check = await validateAddresses(body.addresses);
+      const check = validateAddresses(body.addresses);
       if (Object.keys(check.problems).length) return json({ error: "invalid_addresses", problems: check.problems }, 422);
-      if (check.rpcError) return json({ error: "solana_rpc_unavailable", detail: check.rpcError }, 502);
-      if (check.entries.length === 0) return json({ error: "invalid_addresses", problems: { addresses: "enter at least one address" } }, 422);
+      if (check.entries.length === 0) return json({ error: "invalid_addresses", problems: { SOL: "enter your Solana wallet address" } }, 422);
 
       let merchantId = merchant?.id;
       let apiKey: string | null = null;
@@ -80,9 +79,6 @@ Deno.serve(async (req) => {
         if (!merchant) await db().from("merchants").delete().eq("id", merchantId!); // roll back a brand-new account
         return json({ error: "server_error" }, 500);
       }
-      // Coins that were cleared in the form are removed (coin names are validated enum values).
-      const keep = check.entries.map((e) => e.coin).join(",");
-      await db().from("merchant_addresses").delete().eq("merchant_id", merchantId!).not("coin", "in", `(${keep})`);
 
       return json({ ok: true, created: !merchant, ...(apiKey ? { api_key: apiKey, notice: KEY_NOTICE } : {}) }, merchant ? 200 : 201);
     }

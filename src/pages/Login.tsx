@@ -43,7 +43,7 @@ export default function Login() {
 
   return (
     <>
-      <div className="bg-aurora" /><div className="bg-grid" />
+      
       <header className="nav"><div className="container nav-in"><Logo /><Link className="btn sm ghost" to="/">← Back</Link></div></header>
       <main className="auth-wrap">
         <div className="panel auth-card">

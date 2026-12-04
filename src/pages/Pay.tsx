@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import CopyButton from "../components/CopyButton";
 import { LogoMark } from "../components/Logo";
-import Orb, { type OrbState } from "../components/Orb";
+import Orb from "../components/Orb";
 import QrCode from "../components/QrCode";
 import { ApiError, getInvoice, getStatus, selectCoin, type InvoiceView } from "../lib/api";
 
@@ -22,37 +22,19 @@ function useCountdown(expiresAt: string | undefined, active: boolean) {
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function Steps({ at }: { at: 1 | 2 | 3 }) {
-  const cls = (n: number) => (at > n ? "done" : at === n ? "on" : "");
-  const labels = ["Review", "Pay", "Done"];
-  return (
-    <div className="steps" aria-label={`Step ${at} of 3`}>
-      {labels.map((l, i) => (
-        <span key={l} style={{ display: "contents" }}>
-          <span className={cls(i + 1)}><b>{at > i + 1 ? "✓" : i + 1}</b>{l}</span>
-          {i < 2 && <em />}
-        </span>
-      ))}
-    </div>
-  );
-}
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
 
-function Shell({ children, orb, merchant }: { children: React.ReactNode; orb: OrbState; merchant?: string }) {
+function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <>
-      <div className="bg-aurora" />
-      <main className="pay-wrap">
-        <div className="pay-card">
-          <div className="pay-top">
-            <span className="row" style={{ gap: "0.45rem", fontWeight: 800 }}><LogoMark size={22} /> Payoria</span>
-            <span className="secure">🔒 Secure checkout</span>
-          </div>
-          <div className="pay-orb"><Orb size={150} state={orb} /></div>
-          {merchant && <p className="pay-merchant">Pay {merchant}</p>}
-          {children}
+    <main className="pay-wrap">
+      <div className="pay-card">
+        <div className="pay-top">
+          <span className="brand"><LogoMark size={18} /> Payoria</span>
+          {right}
         </div>
-      </main>
-    </>
+        {children}
+      </div>
+    </main>
   );
 }
 
@@ -102,34 +84,44 @@ export default function Pay() {
 
   if (!inv) {
     return (
-      <Shell orb={error ? "expired" : "idle"}>
-        <p className="pay-status muted">{error === "not_found" ? "This invoice does not exist." : error ? "Could not load this invoice. Please refresh." : "Loading…"}</p>
+      <Shell>
+        <div className="pay-center">
+          <Orb size={56} state={error ? "expired" : "idle"} />
+          <p className="muted small">{error === "not_found" ? "This invoice does not exist." : error ? "Could not load this invoice. Please refresh." : "Loading…"}</p>
+        </div>
       </Shell>
     );
   }
 
-  const amount = (
-    <h1 className="pay-amount">{inv.fiat_amount} <span className="muted" style={{ fontSize: "1.2rem" }}>{inv.fiat_currency}</span></h1>
+  const head = (
+    <div className="pay-head">
+      <div><p className="pay-merchant">Pay {inv.merchant_name}</p><h1 className="pay-amount">{inv.fiat_amount}<small>{inv.fiat_currency}</small></h1></div>
+    </div>
   );
 
   if (inv.status === "paid") {
     return (
-      <Shell orb="success" merchant={inv.merchant_name}>
-        {amount}
-        <Steps at={3} />
-        <p className="pay-status ok">Payment received. Thank you!</p>
-        <p className="muted small">{inv.redirect_url ? "Returning you to the merchant…" : "You can close this page."}</p>
-        {inv.redirect_url && <p style={{ marginTop: "1rem" }}><a className="btn" href={inv.redirect_url}>Continue now</a></p>}
+      <Shell>
+        {head}
+        <div className="pay-center">
+          <Orb size={72} state="success" />
+          <p className="ok">Payment received</p>
+          <p className="muted small" style={{ marginTop: "0.3rem" }}>{inv.redirect_url ? "Returning you to the merchant…" : "You can close this page."}</p>
+          {inv.redirect_url && <p style={{ marginTop: "0.9rem" }}><a className="btn sm" href={inv.redirect_url}>Continue now</a></p>}
+        </div>
       </Shell>
     );
   }
 
   if (inv.status === "expired") {
     return (
-      <Shell orb="expired" merchant={inv.merchant_name}>
-        {amount}
-        <p className="pay-status warn">This invoice has expired.</p>
-        <p className="muted small">If you already sent a payment, contact the merchant. Otherwise return to their site and start a new checkout.</p>
+      <Shell>
+        {head}
+        <div className="pay-center">
+          <Orb size={56} state="expired" />
+          <p className="warn">This invoice has expired.</p>
+          <p className="muted small" style={{ marginTop: "0.3rem" }}>If you already paid, contact the merchant. Otherwise start a new checkout on their site.</p>
+        </div>
       </Shell>
     );
   }
@@ -137,45 +129,30 @@ export default function Pay() {
   if (!inv.lock) {
     const noSol = inv.available_coins.length === 0;
     return (
-      <Shell orb="idle" merchant={inv.merchant_name}>
-        {amount}
-        <Steps at={1} />
-        {noSol ? (
-          <p className="warn">This merchant has not set up a Solana address yet.</p>
-        ) : (
-          <button className="btn lg block" disabled={busy} onClick={start}>{busy ? "Locking your price…" : "Pay with Solana"}</button>
+      <Shell>
+        {head}
+        {noSol ? <p className="warn small">This merchant has not set up a Solana address yet.</p> : (
+          <button className="btn block" disabled={busy} onClick={start}>{busy ? "Locking price…" : "Pay with Solana"}</button>
         )}
-        {error && <p className="warn" style={{ marginTop: "0.9rem" }}>{error === "price_unavailable" ? "Price feed unavailable, please try again in a moment." : "Something went wrong. Please try again."}</p>}
-        <p className="pay-foot">Your price is locked for 15 minutes once you continue.</p>
+        {error && <p className="warn small" style={{ marginTop: "0.7rem" }}>{error === "price_unavailable" ? "Price feed unavailable, try again in a moment." : "Something went wrong. Please try again."}</p>}
+        <p className="pay-note">The SOL price is locked for 15 minutes once you continue.</p>
       </Shell>
     );
   }
 
   const { lock } = inv;
   return (
-    <Shell orb="waiting" merchant={inv.merchant_name}>
-      {amount}
-      <Steps at={2} />
-      <div className={`timer ${left < 60 ? "low" : ""}`}>⏱ Price locked · {mmss(left)}</div>
-      {left === 0 && <p className="warn small" style={{ marginBottom: "0.8rem" }}>Time is up. Checking for a final payment…</p>}
-      <p className="pay-status">Waiting for your payment…</p>
-
-      <div className="qr-frame"><QrCode value={lock.payment_uri} label="Solana payment QR code" /></div>
-
-      <div className="field">
-        <span className="lab">Send exactly</span>
-        <div className="row"><code className="big">{lock.amount} SOL</code><CopyButton text={lock.amount} /></div>
+    <Shell right={<span className={`timer ${left < 60 ? "low" : ""}`}>{left === 0 ? "Final check…" : `Locked ${mmss(left)}`}</span>}>
+      {head}
+      <div className="pay-body">
+        <div className="qr-frame"><QrCode value={lock.payment_uri} label="Solana payment QR code" /></div>
+        <div className="facts">
+          <div className="fact"><span className="lab">Send exactly</span><div className="v"><span>{lock.amount} SOL</span><CopyButton text={lock.amount} /></div></div>
+          <div className="fact"><span className="lab">To address</span><div className="v"><span title={lock.address}>{short(lock.address)}</span><CopyButton text={lock.address} /></div></div>
+        </div>
       </div>
-      <div className="field">
-        <span className="lab">To this address</span>
-        <div className="row"><code className="addr">{lock.address}</code><CopyButton text={lock.address} /></div>
-      </div>
-
-      <div className="notice pay-notice">
-        <strong>Pay the exact amount, to the last digit.</strong> The final digits are a small unique code that identifies your payment, so it may look slightly
-        higher than expected. Don't round it, a different amount won't be recognized automatically. Send from a wallet other than the receiving one.
-      </div>
-      <p className="pay-foot">This page updates automatically when your payment is detected.</p>
+      <div className="pay-status"><Orb size={26} state="waiting" /><span>Waiting for payment…</span></div>
+      <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one.</p>
     </Shell>
   );
 }

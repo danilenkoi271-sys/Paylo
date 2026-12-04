@@ -6,27 +6,24 @@ import { useReveal, useScrollVars } from "../hooks/useScroll";
 
 // TODO(planned, not built yet): merchant-facing integration docs page and a copy-paste install prompt for
 // Lovable / Emergent. Webhooks are intentionally not built (merchants confirm via /invoice-status).
-// The "one click" and "works with Lovable/Emergent" messaging below is the product positioning; the
-// one-click installer itself still has to be built.
-
-const TOOLS = ["Lovable", "Emergent", "Bolt", "Cursor", "Replit", "v0", "Claude Code", "Any app that can call an API"];
+// The "one click" messaging is product positioning; the one-click installer itself still has to be built.
 
 const STEPS: { title: string; body: string; state: OrbState; rows: [string, string][] }[] = [
-  { title: "Your customer hits Pay", body: "They land on a clean hosted checkout with your name and the price in their currency. One tap locks the SOL price for 15 minutes.", state: "idle",
-    rows: [["Order", "$24.00 USD"], ["You receive", "0.2831 SOL"], ["Price locked", "15:00"]] },
-  { title: "We watch the chain for you", body: "They send SOL from any wallet, by QR or copy-paste. The orb ripples while Payoria checks Solana for that exact payment.", state: "waiting",
-    rows: [["Status", "Waiting for payment"], ["Network", "Solana"], ["Goes to", "Your own wallet"]] },
-  { title: "Paid. Your site knows.", body: "As soon as the transfer is confirmed, the invoice flips to paid and the customer is sent back to your success page.", state: "success",
-    rows: [["Status", "Paid ✓"], ["Settled to", "Your wallet, directly"], ["Redirect", "yourshop.com/thanks"]] },
+  { title: "Customer clicks pay", body: "They land on a small hosted checkout showing your business name and the price. Continuing locks the SOL amount for 15 minutes.",
+    state: "idle", rows: [["Order", "24.00 USD"], ["Amount", "0.2831 SOL"], ["Locked for", "15 min"]] },
+  { title: "We watch Solana", body: "They send SOL from any wallet, by QR code or copy and paste. Payoria checks the chain for that exact amount.",
+    state: "waiting", rows: [["Status", "Waiting for payment"], ["Paid to", "Your wallet"], ["Checked", "Every ~20 s"]] },
+  { title: "Paid", body: "Once the transfer is finalized the invoice is marked paid and the customer is sent to your success page. Your site confirms it with one status call.",
+    state: "success", rows: [["Status", "Paid"], ["Settled to", "Your wallet, directly"], ["Next", "Redirect to your site"]] },
 ];
 
 const FEATURES = [
-  { i: "⚡", t: "Quickest to set up", d: "Sign up, paste your wallet address, get an API key. No KYC forms, no waiting for approval, no SDK to wrangle." },
-  { i: "🧩", t: "Made for vibe coding", d: "Built to drop into Lovable, Emergent and other AI app builders. Your app only needs to make one API call." },
-  { i: "🔐", t: "Non-custodial", d: "Customers pay straight to the address you give us. Payoria never holds your money and cannot move it." },
-  { i: "🔒", t: "Prices you can trust", d: "Amounts and addresses are computed on our server, never taken from the browser, and locked for 15 minutes." },
-  { i: "🛰️", t: "Automatic detection", d: "We watch Solana for you and mark invoices paid, typically within a minute or two of the transfer." },
-  { i: "🗝️", t: "Keys done right", d: "API keys are generated with strong randomness, shown once, and stored only as a hash." },
+  ["Set up in minutes", "Sign up, paste your wallet address, get an API key. No approval process and no SDK."],
+  ["Built for AI app builders", "One HTTP call from Lovable, Emergent or any tool that can make a request."],
+  ["Non-custodial", "Customers pay your address directly. Payoria never holds or moves your funds."],
+  ["Server-side pricing", "Amounts and addresses are computed on the server, never taken from the browser."],
+  ["Automatic detection", "Invoices are marked paid when the transfer is finalized on Solana, usually within a minute or two."],
+  ["Keys stored as hashes", "API keys use strong randomness, are shown once, and only a hash is kept."],
 ];
 
 export default function Landing() {
@@ -44,20 +41,18 @@ export default function Landing() {
     return () => io.disconnect();
   }, []);
 
-  const marquee = [...TOOLS, ...TOOLS];
-
   return (
     <>
-      <div className="bg-aurora" /><div className="bg-grid" /><div className="progress-bar" />
+      <div className="progress-bar" />
       <header className="nav">
         <div className="container nav-in">
           <Logo />
           <nav className="nav-links">
             <a className="l" href="#how">How it works</a>
-            <a className="l" href="#vibe">Vibe coding</a>
-            <a className="l" href="#features">Features</a>
+            <a className="l" href="#integrate">Integrate</a>
+            <a className="l" href="#why">Why Payoria</a>
             <Link className="btn sm ghost" to="/login">Log in</Link>
-            <Link className="btn sm" to="/login">Start free</Link>
+            <Link className="btn sm" to="/login">Sign up</Link>
           </nav>
         </div>
       </header>
@@ -65,63 +60,41 @@ export default function Landing() {
       <main>
         <div className="container hero">
           <div>
-            <span className="pill reveal in"><span className="dot" /> Solana payments, live</span>
-            <h1 className="reveal in" style={{ ["--d" as string]: "0.05s" }}>
-              The <span className="grad-text">quickest, simplest</span> way to accept SOL.
-            </h1>
-            <p className="lead reveal in" style={{ ["--d" as string]: "0.12s" }}>
-              One-click install into your Lovable or Emergent app. Customers pay on a beautiful hosted checkout, the money lands straight in your own wallet.
+            <h1 className="reveal in">The quickest, simplest way to accept SOL.</h1>
+            <p className="lead reveal in" style={{ ["--d" as string]: "0.08s" }}>
+              Install it into your Lovable or Emergent app in one click. Customers pay on a hosted checkout and the money goes straight to your wallet.
             </p>
-            <div className="hero-cta reveal in" style={{ ["--d" as string]: "0.2s" }}>
-              <Link className="btn lg" to="/login">Get started in one click →</Link>
-              <a className="btn ghost lg" href="#how">See how it works</a>
+            <div className="hero-cta reveal in" style={{ ["--d" as string]: "0.16s" }}>
+              <Link className="btn lg" to="/login">Get started</Link>
+              <a className="btn ghost lg" href="#how">How it works</a>
             </div>
-            <div className="hero-trust reveal in" style={{ ["--d" as string]: "0.3s" }}>
-              <span>Non-custodial</span><span>No monthly fee</span><span>Built for vibe coders</span>
-            </div>
+            <p className="hero-note reveal in" style={{ ["--d" as string]: "0.24s" }}>Non-custodial. No monthly fee.</p>
           </div>
-          <div className="hero-orb reveal in" style={{ ["--d" as string]: "0.15s" }}>
-            <Orb size={340} state="idle" />
+          <div className="hero-orb reveal in" style={{ ["--d" as string]: "0.1s" }}>
+            <Orb size={280} state="idle" />
           </div>
         </div>
 
-        <div className="marquee reveal" id="vibe">
-          <div className="marquee-track">
-            {marquee.map((t, i) => (<span className="marquee-item" key={i}><i />{t}</span>))}
-          </div>
+        <div className="container works reveal">
+          <b>Works with</b><span>Lovable</span><span>Emergent</span><span>Any tool that can call an API</span>
         </div>
-
-        <section className="block">
-          <div className="container center">
-            <span className="eyebrow reveal">Built for vibe coders</span>
-            <h2 className="h2 reveal">Ship your app. <span className="grad-text">Get paid in SOL.</span></h2>
-            <p className="lead center reveal">Payoria works with AI app builders like <strong>Lovable</strong> and <strong>Emergent</strong>, and any tool that can make an HTTP request. No payment expertise needed.</p>
-            <div className="tool-row">
-              {["Lovable", "Emergent", "Any API-capable builder"].map((t, i) => (
-                <span key={t} className="tool-chip reveal" style={{ ["--d" as string]: `${i * 0.1}s` }}>✦ {t}</span>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section className="block" id="how">
           <div className="container">
             <span className="eyebrow reveal">How it works</span>
-            <h2 className="h2 reveal">From click to confirmed,<br />in three calm steps.</h2>
+            <h2 className="h2 reveal">From click to confirmed in three steps.</h2>
             <div className="showcase">
-              <div className="showcase-sticky reveal left">
-                <Orb size={260} state={STEPS[active].state} />
-                <p className="muted small" style={{ marginTop: "1.5rem" }}>Live preview of the checkout orb</p>
+              <div className="showcase-sticky">
+                <Orb size={200} state={STEPS[active].state} />
+                <span className="cap">{STEPS[active].state}</span>
               </div>
               <div className="showcase-steps">
                 {STEPS.map((s, i) => (
                   <div key={s.title} className={`step ${active === i ? "active" : ""}`} data-i={i} ref={(el) => { stepRefs.current[i] = el; }}>
-                    <span className="num">{i + 1}</span>
+                    <span className="n">0{i + 1}</span>
                     <h3>{s.title}</h3>
                     <p>{s.body}</p>
-                    <div className="mini-card">
-                      {s.rows.map(([a, b]) => (<div className="row" key={a}><span className="muted">{a}</span><strong>{b}</strong></div>))}
-                    </div>
+                    <div className="kv">{s.rows.map(([a, b]) => (<div key={a}><span>{a}</span><b>{b}</b></div>))}</div>
                   </div>
                 ))}
               </div>
@@ -129,38 +102,35 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="block">
-          <div className="container grid2" style={{ alignItems: "center", marginTop: 0 }}>
+        <section className="block" id="integrate">
+          <div className="container split">
             <div>
-              <span className="eyebrow reveal">One API call</span>
-              <h2 className="h2 reveal">Your whole integration fits on a napkin.</h2>
-              <p className="lead reveal" style={{ marginTop: "1.2rem" }}>Create an invoice from your backend, send the customer to the checkout link, then confirm with a status check. That is all.</p>
+              <span className="eyebrow reveal">Integrate</span>
+              <h2 className="h2 reveal">One call to create an invoice.</h2>
+              <p className="lead reveal" style={{ marginTop: "1rem" }}>Create the invoice from your backend, send the customer to the checkout link, then confirm with a status check.</p>
             </div>
-            <div className="codeblock reveal right">
-              <div className="code-top"><i /><i /><i /><span>create-invoice</span></div>
-              <pre>{`POST /functions/v1/create-invoice
-Authorization: Bearer pk_your_api_key
+            <div className="codeblock reveal">
+              <div className="code-top">POST /functions/v1/create-invoice</div>
+              <pre>{`Authorization: Bearer pk_your_api_key
 
 { "amount": "24.00", "currency": "USD",
   "order_id": "order_1042" }
 
-`}<span className="c">// response</span>{`
+`}<span className="c">{"// response"}</span>{`
 { "invoice_id": "…",
   "checkout_url": ".../pay/…" }`}</pre>
             </div>
           </div>
         </section>
 
-        <section className="block" id="features">
+        <section className="block" id="why">
           <div className="container">
             <span className="eyebrow reveal">Why Payoria</span>
-            <h2 className="h2 reveal">Everything you need.<br /><span className="grad-text">Nothing you don't.</span></h2>
-            <div className="grid3">
-              {FEATURES.map((f, i) => (
-                <div className="gcard reveal" key={f.t} style={{ ["--d" as string]: `${(i % 3) * 0.1}s` }}>
-                  <div className="ico">{f.i}</div>
-                  <h3>{f.t}</h3>
-                  <p>{f.d}</p>
+            <h2 className="h2 reveal">Only what a SOL checkout needs.</h2>
+            <div className="flist">
+              {FEATURES.map(([t, d], i) => (
+                <div className="fitem reveal" key={t} style={{ ["--d" as string]: `${(i % 2) * 0.08}s` }}>
+                  <h3>{t}</h3><p>{d}</p>
                 </div>
               ))}
             </div>
@@ -168,21 +138,17 @@ Authorization: Bearer pk_your_api_key
         </section>
 
         <section className="block">
-          <div className="container">
-            <div className="cta-box reveal">
-              <Orb size={150} state="success" />
-              <h2 className="h2">Start accepting SOL today.</h2>
-              <p className="lead center" style={{ margin: "1rem auto 2rem" }}>Create an account, paste your wallet address, and run a test checkout in minutes.</p>
-              <Link className="btn lg" to="/login">Create your free account →</Link>
-            </div>
+          <div className="container cta reveal">
+            <h2 className="h2">Start accepting SOL today.</h2>
+            <Link className="btn lg" to="/login">Create an account</Link>
           </div>
         </section>
       </main>
 
       <footer className="footer">
         <div className="container footer-in">
-          <Logo size={22} />
-          <span>Test build. Payments are real SOL on the configured network, use small amounts.</span>
+          <Logo size={20} />
+          <span>Test build. Payments are real SOL on the configured network, so use small amounts.</span>
         </div>
       </footer>
     </>

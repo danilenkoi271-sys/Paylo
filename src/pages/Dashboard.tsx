@@ -86,13 +86,13 @@ export default function Dashboard() {
     return { paid: paid.length, pending: invoices.filter((i) => i.status === "pending").length, total, cur: paid[0]?.fiat_currency ?? "USD" };
   }, [invoices]);
 
-  if (!ready) return (<><div className="bg-aurora" /><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
+  if (!ready) return (<><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
   const hasMerchant = !!info?.merchant;
   const mainnet = info?.network === "mainnet";
 
   return (
     <>
-      <div className="bg-aurora" /><div className="bg-grid" />
+      
       <header className="nav">
         <div className="container nav-in">
           <Logo to="/dashboard" />
@@ -122,7 +122,7 @@ export default function Dashboard() {
         {hasMerchant && (
           <div className="stats">
             <div className="stat"><span className="muted small">Paid invoices</span><b>{stats.paid}</b></div>
-            <div className="stat"><span className="muted small">Total received</span><b className="grad-text">{stats.total.toFixed(2)} {stats.cur}</b></div>
+            <div className="stat"><span className="muted small">Total received</span><b >{stats.total.toFixed(2)} {stats.cur}</b></div>
             <div className="stat"><span className="muted small">Awaiting payment</span><b>{stats.pending}</b></div>
           </div>
         )}

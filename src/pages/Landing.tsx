@@ -35,14 +35,16 @@ const FEATURES: [string, string][] = [
 const Arrow = ({ d }: { d: string }) => (<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 const Check = () => (<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 
-function PayCard({ className = "" }: { className?: string }) {
-  return (
-    <div className={`gcard ${className}`} aria-hidden="true">
-      <div className="gcard-top"><LogoMark size={34} /><span>payfi</span></div>
-      <div className="gcard-chip" />
-      <div className="gcard-bot"><span>•••• 0% fees</span><span>no kyc</span></div>
-    </div>
-  );
+/** The idle orb from thinking-orbs, turning slowly. Used everywhere the old gradient card was. */
+function SlowOrb({ size, className = "" }: { size: number; className?: string }) {
+  return <div className={className} aria-hidden="true"><Orb size={size} state="idle" speed={0.3} density={1.35} dotSize={1.6} /></div>;
+}
+
+function useOrbSize(max: number, vw: number) {
+  const calc = () => Math.round(Math.min(max, window.innerWidth * vw));
+  const [n, setN] = useState(calc);
+  useEffect(() => { const f = () => setN(calc()); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  return n;
 }
 
 function Phone() {
@@ -51,7 +53,7 @@ function Phone() {
       <div className="phone-notch" />
       <div className="phone-bar"><span>2:22</span><span className="pb-dots"><i /><i /><i /></span></div>
       <div className="phone-head"><span className="av">P</span><span className="ph-r"><i /><i /></span></div>
-      <PayCard className="in-phone" />
+      <SlowOrb size={150} className="ph-orb" />
       <div className="ph-lab">Received this month</div>
       <div className="ph-bal">$<CountUp to={1284} /><span>.50</span></div>
       <div className="ph-acts">
@@ -77,6 +79,8 @@ export default function Landing() {
   useScrub(scrubRef);
   useScrub(stepsRef);
   const step = useStep(stepsRef, 3);
+  const bigOrb = useOrbSize(560, 0.8);
+  const toolOrb = useOrbSize(300, 0.6);
   const [tool, setTool] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -117,7 +121,7 @@ export default function Landing() {
         <section className="scrub" ref={scrubRef}>
           <div className="scrub-stage">
             <div className="scrub-glow" aria-hidden="true" />
-            <PayCard className="scrub-card" />
+            <SlowOrb size={bigOrb} className="scrub-orb" />
             <ScrubText className="scrub-words" text="Payfi turns any site into a checkout that takes SOL straight into your wallet, with no identity checks and no fees on your sales." />
           </div>
         </section>
@@ -164,7 +168,7 @@ export default function Landing() {
             </div>
             <div className="tools-card">
               <div className="tc-bg" aria-hidden="true" />
-              <PayCard className="tc-card" />
+              <SlowOrb size={toolOrb} className="tc-orb" />
               <div className="floatpill" key={tool}><LogoMark size={20} /> {TOOLS[tool].name} <b>invoice created</b></div>
             </div>
           </div>

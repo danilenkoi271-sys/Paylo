@@ -46,3 +46,11 @@ export const selectCoin = (id: string, coin: Coin) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ invoice_id: id, coin }),
   });
+
+export type CheckResult = "paid" | "not_found_yet" | "throttled" | "chain_unavailable" | "not_checked";
+export const checkPayment = (id: string) =>
+  call<InvoiceView & { result: CheckResult; retry_after?: number }>("check-payment", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invoice_id: id }),
+  });

@@ -2,6 +2,7 @@
 // Safe to be public: the invoice id is a random UUID and the view omits order_id and merchant internals.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { db, invoiceView, type InvoiceRow } from "../_shared/db.ts";
+import { expireIfStale } from "../_shared/expiry.ts";
 import { json, preflight, UUID_RE } from "../_shared/http.ts";
 
 Deno.serve(async (req) => {
@@ -13,5 +14,5 @@ Deno.serve(async (req) => {
   const { data, error } = await db().from("invoices").select("*").eq("id", id).maybeSingle();
   if (error) return json({ error: "server_error" }, 500);
   if (!data) return json({ error: "not_found" }, 404);
-  return json(await invoiceView(data as InvoiceRow));
+  return json(await invoiceView(await expireIfStale(data as InvoiceRow)));
 });

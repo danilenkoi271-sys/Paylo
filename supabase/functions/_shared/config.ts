@@ -35,5 +35,9 @@ export const cfg = {
   toleranceUsdCents: int("TOLERANCE_USD_CENTS", 10),
   // Tolerant matches must be this recent relative to the lock (seconds), tighter than timeSlackSeconds.
   toleranceSlackSeconds: int("TOLERANCE_SLACK_SECONDS", 120),
+  // "I have paid" button: one on-chain check per click, at most one per invoice every N seconds (server enforced).
+  checkThrottleSeconds: int("CHECK_THROTTLE_SECONDS", 10),
+  // Pending invoices stay checkable this long after expires_at (customer paid near the end), then expire lazily.
+  checkGraceSeconds: int("CHECK_GRACE_SECONDS", 600),
   fiatCurrencies: env("FIAT_CURRENCIES", "USD,EUR,GBP").split(",").map((s) => s.trim()).filter(Boolean),
 };

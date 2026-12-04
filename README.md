@@ -1,8 +1,8 @@
 # Payfi
 
-The quickest, simplest way to accept **SOL**. A merchant signs up, pastes their own Solana wallet address and gets an API key. Their site or backend creates an invoice, the customer pays on a hosted checkout (`/pay/:invoiceId`), a scheduled poller detects the payment on-chain and marks the invoice paid, and the merchant confirms via `/invoice-status`. Funds go straight to the merchant's wallet: Payfi never holds them.
+The quickest, simplest way to accept **SOL**. A merchant signs up, pastes their own Solana wallet address and gets an API key. Their site or backend creates an invoice, the customer pays on a hosted checkout (`/pay/:invoiceId`), the customer presses **I have paid** and the server checks the chain once and marks the invoice paid, and the merchant confirms via `/invoice-status`. Funds go straight to the merchant's wallet: Payfi never holds them.
 
-Stack: React 18 + Vite + TypeScript, Supabase (Postgres + Edge Functions + pg_cron). Solana only.
+Stack: React 18 + Vite + TypeScript, Supabase (Postgres + Edge Functions). Solana only.
 
 ## How it works
 
@@ -10,7 +10,7 @@ Stack: React 18 + Vite + TypeScript, Supabase (Postgres + Edge Functions + pg_cr
 2. Merchant backend: `POST /create-invoice` with `Authorization: Bearer <api key>` and `{ amount, currency, order_id, success_url }` returns `{ invoice_id, checkout_url }`.
 3. Customer opens `checkout_url`. The page calls `get-invoice`, then `select-coin` (coin is always `SOL`), which on the server looks up the merchant's address, fetches the Binance `SOLUSDT` price, converts, adds unique dust and **locks** amount and address for 15 minutes.
 4. The page shows the amount, address and a QR code (a server-built `solana:` payment URI rendered in the browser). The orb animates through waiting → success / expired.
-5. `poll-payments` runs every minute via pg_cron and checks only pending, locked invoices, each at most every 20 s, with exponential backoff on errors. It uses `getSignaturesForAddress` + `getTransaction` at `finalized` commitment.
+5. `check-payment` runs when the customer presses **I have paid**: exactly one on-chain check per click, throttled to one per invoice every 10 s. There is no background polling. Unchecked invoices expire lazily (10 min after `expires_at`). It uses `getSignaturesForAddress` + `getTransaction` at `finalized` commitment.
 6. On a match the invoice becomes `paid` and the checkout redirects to `success_url?invoice_id=…`. **The merchant must not trust that redirect**: call `GET /invoice-status?id=…` and check `status === "paid"`.
 
 ### Unique-amount ("dust") matching
@@ -23,7 +23,7 @@ Each locked amount is rounded up to a multiple of 10 lamports (so it shows with 
 ```
 supabase/migrations/0001_schema.sql   tables, enums, constraints, unique indexes
 supabase/migrations/0002_rls.sql      RLS + claim_due_invoices()
-supabase/migrations/0003_cron.sql     pg_cron + pg_net poller schedule (reads Vault secrets)
+supabase/migrations/0003_cron.sql     (old poller schedule; removed again by 0006)
 supabase/migrations/0004_sol_only.sql CHECK constraints: SOL is the only coin
 supabase/migrations/0005_tolerant_payment.sql amount_received_base + mark_paid_sole_invoice()
 supabase/functions/_shared/           config, amounts (BigInt math + tests), coins (+ address validation), prices, chains/solana
@@ -32,7 +32,7 @@ supabase/functions/create-invoice     merchant API key
 supabase/functions/select-coin        locks price/amount/address
 supabase/functions/get-invoice        public checkout view of one invoice
 supabase/functions/invoice-status     public, returns { status } only
-supabase/functions/poll-payments      cron (x-cron-secret)
+supabase/functions/check-payment      "I have paid" button: one chain check per call
 supabase/functions/create-merchant    retired stub, returns 410
 supabase/functions/verify-endpoints   public diagnostics, DELETE BEFORE LAUNCH
 src/pages/                            Landing, Login, Dashboard, Pay
@@ -53,7 +53,7 @@ The Supabase URL and publishable key are baked into `src/lib` as defaults (both 
 
 | Secret | Purpose |
 |---|---|
-| `CRON_SECRET` | ≥24 random chars, guards `poll-payments` (also stored in Vault as `payoria_cron_secret`) |
+| `CRON_SECRET` | no longer used (the poller was removed) |
 | `CHECKOUT_BASE_URL` | where the frontend is hosted (no trailing slash) |
 | `NETWORK` | `testnet` (Solana devnet, default) or `mainnet` |
 | `SOLANA_RPC_URL`, `PRICE_API_URL` | optional overrides, swap in a keyed provider with no code change |

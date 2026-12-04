@@ -4,7 +4,7 @@ import CopyButton from "../components/CopyButton";
 import { LogoMark } from "../components/Logo";
 import Orb from "../components/Orb";
 import QrCode from "../components/QrCode";
-import { ApiError, getInvoice, getStatus, selectCoin, type InvoiceView } from "../lib/api";
+import { ApiError, checkPayment, getInvoice, getStatus, selectCoin, type InvoiceView } from "../lib/api";
 
 const STATUS_POLL_MS = 5000;
 const REDIRECT_DELAY_MS = 2500;
@@ -43,6 +43,8 @@ export default function Pay() {
   const [inv, setInv] = useState<InvoiceView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
   const redirected = useRef(false);
 
   const load = useCallback(async () => {
@@ -80,6 +82,18 @@ export default function Pay() {
       if (e instanceof ApiError && e.code === "coin_already_locked") await load();
       else setError(e instanceof ApiError && e.code === "price_unavailable" ? "price_unavailable" : "select_failed");
     } finally { setBusy(false); }
+  }
+
+  async function iHavePaid() {
+    setChecking(true); setCheckNote(null);
+    try {
+      const r = await checkPayment(invoiceId);
+      setInv(r);
+      if (r.result === "not_found_yet") setCheckNote("Not seen on the blockchain yet. Give it a few seconds and press again.");
+      else if (r.result === "throttled") setCheckNote(`Just checked. Try again in ${r.retry_after ?? 10} seconds.`);
+      else if (r.result === "chain_unavailable") setCheckNote("The network is busy. Please try again in a moment.");
+    } catch { setCheckNote("Could not check right now. Please try again."); }
+    finally { setChecking(false); }
   }
 
   if (!inv) {
@@ -147,7 +161,7 @@ export default function Pay() {
 
   const { lock } = inv;
   return (
-    <Shell right={<span className={`timer ${left < 60 ? "low" : ""}`}>{left === 0 ? "Final check…" : `Locked ${mmss(left)}`}</span>}>
+    <Shell right={<span className={`timer ${left < 60 ? "low" : ""}`}>{left === 0 ? "Time is up" : `Locked ${mmss(left)}`}</span>}>
       {head}
       <div className="pay-body">
         <div className="qr-frame"><QrCode value={lock.payment_uri} label="Solana payment QR code" /></div>
@@ -156,7 +170,8 @@ export default function Pay() {
           <div className="fact"><span className="lab">To address</span><div className="v"><span title={lock.address}>{short(lock.address)}</span><CopyButton text={lock.address} /></div></div>
         </div>
       </div>
-      <div className="pay-status"><Orb size={28} state="waiting" /><span>Waiting for payment…</span></div>
+      <button className="btn block" disabled={checking} onClick={iHavePaid}>{checking ? "Checking…" : "I have paid"}</button>
+      <div className="pay-status"><Orb size={28} state={checking ? "working" : checkNote ? "retrying" : "waiting"} /><span>{checking ? "Checking the blockchain…" : checkNote ?? "Send the payment, then press the button."}</span></div>
       <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one.</p>
     </Shell>
   );

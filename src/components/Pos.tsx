@@ -101,23 +101,16 @@ export default function Pos({ business }: { business: string }) {
 
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
   const shown = group(raw === "" ? "0" : raw);
-  const sol = price && cents > 0 ? (cents / 100 / price) : null;
   return (
     <div className="pos">
       <div className="pos-in">
         <div className="pos-bar">
-          <span className="pos-av">{business.trim().charAt(0).toUpperCase() || "P"}</span>
-          <span className="pos-name"><b>{business}</b><small>Point of sale</small></span>
           <button type="button" className="pos-clear" onClick={() => press("C")} disabled={raw === ""}>Clear</button>
         </div>
 
         <div className="pos-top">
           <div className={`pos-amount ${shown.length > 9 ? "xl" : shown.length > 6 ? "long" : ""} ${raw === "" ? "empty" : ""}`} aria-live="polite">
             <span className="pos-cur">$</span><b>{shown}</b><i className="pos-caret" />
-          </div>
-          <div className="pos-sol">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4" /></svg>
-            <span>{sol !== null ? `≈ ${sol.toFixed(4)} SOL` : price ? "Customer pays in SOL" : "Customer pays in SOL"}</span>
           </div>
         </div>
 

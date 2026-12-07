@@ -7,5 +7,5 @@ export const LEGAL = {
   contactEmail: "[add your contact email]",
   /** e.g. "England and Wales" or "the State of Delaware, USA". */
   governingLaw: "[add governing law and venue]",
-  updated: "4 December 2026",
+  updated: "7 December 2026",
 };

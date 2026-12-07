@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import SolLogo from "./SolLogo";
 import { merchantCall, MerchantApiError } from "../lib/merchantApi";
 
 const MAX = 1_000_000; // same ceiling the API enforces
@@ -110,12 +111,12 @@ export default function Pos({ business }: { business: string }) {
 
         <div className="pos-top">
           <div className={`pos-amount ${shown.length > 9 ? "xl" : shown.length > 6 ? "long" : ""} ${raw === "" ? "empty" : ""}`} aria-live="polite">
-            <span className="pos-cur">$</span><b>{shown}</b><i className="pos-caret" />
+            <span className="pos-cur">$</span><b>{[...shown].map((ch, i) => <span key={i} className="pos-d">{ch}</span>)}</b><i className="pos-caret" />
           </div>
         </div>
 
         <div className="pos-asset">
-          <span className="pos-sol-logo" aria-hidden="true" />
+          <SolLogo size={38} />
           <span className="pos-asset-t"><small>Customer pays with</small><b>Solana</b></span>
           <span className="pos-asset-p"><small>Price</small><b>{price ? `$${price.toFixed(2)}` : "…"}</b></span>
         </div>

@@ -117,8 +117,11 @@ export default function Dashboard() {
           <Logo to="/dashboard" />
           <div className="row">
             {hasMerchant && (
-              <button type="button" className="view-toggle" onClick={() => setMode(mode === "pos" ? "dash" : "pos")} aria-label={mode === "pos" ? "Switch to dashboard" : "Switch to POS"}>
-                {mode === "pos" ? "Dashboard" : "POS"}
+              <button key={mode} type="button" className="view-toggle" onClick={() => setMode(mode === "pos" ? "dash" : "pos")} aria-label={mode === "pos" ? "Switch to dashboard" : "Switch to POS"}>
+                <svg className="vt-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {mode === "pos" ? <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> : <path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" strokeWidth="3.6" />}
+                </svg>
+                <span className="vt-label">{mode === "pos" ? "Dashboard" : "POS"}</span>
               </button>
             )}
             <span className={`net-badge ${mainnet ? "" : "test"}`}><i />{mainnet ? "Solana mainnet" : "Solana devnet (test)"}</span>
@@ -128,7 +131,7 @@ export default function Dashboard() {
       </header>
 
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
-      <main className="container dash">
+      <main className="container dash view-in">
         <div className="dash-head">
           <div>
             <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>

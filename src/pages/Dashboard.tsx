@@ -4,6 +4,8 @@ import CopyButton from "../components/CopyButton";
 import InstallPrompt from "../components/InstallPrompt";
 import Logo from "../components/Logo";
 import { LegalFooterLinks } from "./Legal";
+import PaymentLinks from "../components/PaymentLinks";
+import SolPrice from "../components/SolPrice";
 import RevenueChart from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
@@ -123,6 +125,7 @@ export default function Dashboard() {
             <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>
             <p className="muted">{email}</p>
           </div>
+          {hasMerchant && <SolPrice />}
         </div>
 
         {apiKey && (
@@ -146,6 +149,7 @@ export default function Dashboard() {
           {hasMerchant && (
             <div className="stack main">
               <RevenueChart refreshKey={stats.paid} />
+              <PaymentLinks />
               <div className="panel">
                 <div className="row between"><h2>Recent invoices</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
                 {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No invoices yet. Try a test checkout above.</p>}

@@ -54,3 +54,12 @@ export const checkPayment = (id: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ invoice_id: id }),
   });
+
+export interface LinkInfo { title: string; amount: string; currency: string; business: string }
+export const getLink = (id: string) => call<LinkInfo>(`payment-link?id=${encodeURIComponent(id)}`);
+export const startLink = (id: string) =>
+  call<{ invoice_id: string }>("payment-link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });

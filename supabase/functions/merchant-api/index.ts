@@ -5,12 +5,15 @@
 //   rotate_key     -> new API key (old one stops working), shown once
 //   test_invoice   -> { amount, currency? } creates an invoice for the checkout page, returns { invoice_id }
 //   invoices       -> the 20 most recent invoices
+//   create_link / list_links / delete_link -> reusable payment links
+//   sol_price      -> live SOL price in USD
 // All writes use the service role, scoped to the merchant row owned by the verified user id.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { formatBase, parseFiatAmount } from "../_shared/amounts.ts";
 import { cfg } from "../_shared/config.ts";
 import { db } from "../_shared/db.ts";
-import { json, preflight, readJson, sha256Hex, validSuccessUrl } from "../_shared/http.ts";
+import { json, preflight, readJson, sha256Hex, UUID_RE, validSuccessUrl } from "../_shared/http.ts";
+import { quote } from "../_shared/prices.ts";
 import { newApiKey, validateAddresses } from "../_shared/merchants.ts";
 
 const KEY_NOTICE = "Copy this API key now. It is shown once and only its hash is stored.";
@@ -116,6 +119,46 @@ Deno.serve(async (req) => {
         .eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(20);
       if (error) return json({ error: "server_error" }, 500);
       return json({ invoices: data });
+    }
+
+    case "create_link": {
+      if (!merchant) return json({ error: "no_merchant" }, 404);
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (title.length < 1 || title.length > 80) return json({ error: "invalid_title" }, 400);
+      const cents = parseFiatAmount(body.amount);
+      if (cents === null) return json({ error: "invalid_amount" }, 400);
+      const { count } = await db().from("payment_links").select("id", { count: "exact", head: true }).eq("merchant_id", merchant.id).eq("active", true);
+      if ((count ?? 0) >= 50) return json({ error: "too_many_links" }, 400);
+      const { data: link, error } = await db().from("payment_links")
+        .insert({ merchant_id: merchant.id, title, fiat_amount: formatBase(cents, 2), fiat_currency: "USD" })
+        .select("id").single();
+      if (error || !link) return json({ error: "server_error" }, 500);
+      return json({ id: link.id, url: `${cfg.checkoutBaseUrl}/p/${link.id}` }, 201);
+    }
+
+    case "list_links": {
+      if (!merchant) return json({ links: [] });
+      const { data, error } = await db().from("payment_links")
+        .select("id, title, fiat_amount, fiat_currency, created_at")
+        .eq("merchant_id", merchant.id).eq("active", true).order("created_at", { ascending: false }).limit(50);
+      if (error) return json({ error: "server_error" }, 500);
+      return json({ links: (data ?? []).map((l) => ({ ...l, url: `${cfg.checkoutBaseUrl}/p/${l.id}` })) });
+    }
+
+    case "delete_link": {
+      if (!merchant) return json({ error: "no_merchant" }, 404);
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!UUID_RE.test(id)) return json({ error: "invalid_id" }, 400);
+      const { error } = await db().from("payment_links").update({ active: false }).eq("id", id).eq("merchant_id", merchant.id);
+      if (error) return json({ error: "server_error" }, 500);
+      return json({ ok: true });
+    }
+
+    case "sol_price": {
+      try {
+        const q = await quote(100n, "USD", "SOL"); // 1 USD in lamports; usdPerCoin is price scaled 1e8
+        return json({ usd: Number(q.usdPerCoin) / 1e8, at: new Date().toISOString() });
+      } catch { return json({ error: "price_unavailable" }, 503); }
     }
 
     default:

@@ -116,18 +116,20 @@ export default function Dashboard() {
         <div className="container nav-in app">
           <Logo to="/dashboard" />
           <div className="row">
-            {hasMerchant && (
-              <div className="mode-switch" role="group" aria-label="View">
-                <button type="button" className={mode === "dash" ? "on" : ""} onClick={() => setMode("dash")}>Dashboard</button>
-                <button type="button" className={mode === "pos" ? "on" : ""} onClick={() => setMode("pos")}>POS</button>
-              </div>
-            )}
             <span className={`net-badge ${mainnet ? "" : "test"}`}><i />{mainnet ? "Solana mainnet" : "Solana devnet (test)"}</span>
             <button className="btn sm ghost" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}>Log out</button>
           </div>
         </div>
       </header>
 
+      {hasMerchant && (
+        <div className="view-bar">
+          <div className="mode-switch" role="group" aria-label="View">
+            <button type="button" className={mode === "dash" ? "on" : ""} onClick={() => setMode("dash")}>Dashboard</button>
+            <button type="button" className={mode === "pos" ? "on" : ""} onClick={() => setMode("pos")}>POS</button>
+          </div>
+        </div>
+      )}
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
       <main className="container dash">
         <div className="dash-head">
@@ -219,7 +221,7 @@ export default function Dashboard() {
         </div>
       </main>
       )}
-      <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>
+      {!(hasMerchant && mode === "pos") && <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>}
     </>
   );
 }

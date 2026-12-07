@@ -353,3 +353,27 @@ input:focus { outline: none; border-color: var(--v2); box-shadow: 0 0 0 4px rgba
 .link-body .btn { margin-top: 0.8rem; }
 .link-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
 .pay-foot { margin-top: 1.4rem; font-size: 0.78rem; color: var(--dim); }
+
+/* ---------- view switch + POS keypad ---------- */
+.mode-switch { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.mode-switch button { font: inherit; font-size: 0.82rem; font-weight: 500; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.mode-switch button.on { background: #fff; color: #05050b; }
+@media (max-width: 560px) { .nav-in.app .net-badge { display: none; } }
+.pos-wrap { min-height: calc(100svh - 84px); display: grid; place-items: center; padding: 1rem 1rem 2rem; }
+.pos { width: min(380px, 100%); display: grid; gap: 1rem; }
+.pos-biz { text-align: center; color: var(--muted); font-size: 0.9rem; margin: 0; }
+.pos-display { display: flex; justify-content: center; align-items: baseline; gap: 0.3rem; padding: 0.6rem 0 0.8rem; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.pos-display span { font-size: 1.6rem; color: var(--muted); }
+.pos-display b { font-size: clamp(2.8rem, 9vw, 4rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; word-break: break-all; }
+.pos-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.pos-key { font: inherit; font-size: 1.7rem; font-weight: 500; color: var(--text); background: var(--surface2); border: 1px solid var(--line); border-radius: 18px; height: clamp(58px, 9svh, 76px); cursor: pointer; touch-action: manipulation; transition: background 0.12s, transform 0.08s; }
+.pos-key:active { background: #1d1d30; transform: scale(0.96); }
+.pos-key.alt { color: var(--muted); font-size: 1.3rem; }
+.pos-go { margin-top: 0.2rem; }
+.pos-go:disabled { opacity: 0.45; cursor: not-allowed; }
+.pos-pay { position: fixed; inset: 0; z-index: 50; background: var(--bg); }
+.pos-pay iframe { width: 100%; height: 100%; border: 0; display: block; }
+.pos-close { position: absolute; top: 0.8rem; left: 0.8rem; z-index: 2; background: rgba(5,5,11,0.85); }
+.pos-done { display: grid; justify-items: center; gap: 0.7rem; text-align: center; }
+.pos-done h2 { font-size: 1.8rem; font-weight: 600; margin: 0; }
+.pos-tick { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; border: 1px solid #254a38; color: var(--green); font-size: 2rem; background: rgba(126,231,165,0.08); }

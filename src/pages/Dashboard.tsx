@@ -101,8 +101,7 @@ export default function Dashboard() {
 
   const stats = useMemo(() => {
     const paid = invoices.filter((i) => i.status === "paid");
-    const total = paid.reduce((n, i) => n + Number(i.fiat_amount), 0);
-    return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length, total, cur: paid[0]?.fiat_currency ?? "USD" };
+    return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length };
   }, [invoices]);
 
   if (!ready) return (<><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
@@ -150,7 +149,6 @@ export default function Dashboard() {
 
         {hasMerchant && (
           <div className="stats">
-            <div className="stat"><span>Total received</span><b>{stats.total.toFixed(2)} <small>{stats.cur}</small></b></div>
             <div className="stat"><span>Paid</span><b>{stats.paid}</b></div>
             <div className="stat"><span>Awaiting</span><b>{stats.pending}</b></div>
             <div className="stat"><span>Failed</span><b>{stats.failed}</b></div>

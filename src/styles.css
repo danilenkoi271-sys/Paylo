@@ -428,3 +428,26 @@ input:focus { outline: none; border-color: var(--v2); box-shadow: 0 0 0 4px rgba
 .sol-logo { display: grid; place-items: center; flex: none; border-radius: 50%; background: #0b0a16; border: 1px solid rgba(255,255,255,0.1); }
 @media (prefers-reduced-motion: reduce) { .pos-d, .view-toggle, .view-toggle::after, .vt-icon, .vt-label, .view-in, .pos { animation: none !important; } }
 .dash .link-form { flex-wrap: wrap; } .dash .link-form input:first-child { flex: 1 1 100%; } .dash .link-form input:nth-child(2) { flex: 1 1 0; min-width: 0; max-width: none; }
+
+/* ---------- iPhone ---------- */
+.hero4-phone { position: relative; z-index: 2; width: min(330px, 78vw); margin: max(2.5rem, 0px) auto 0; padding-top: 0; margin-top: auto; }
+.hero4-in { margin-bottom: clamp(1.2rem, 3svh, 2.5rem); }
+.iphone { position: relative; width: 100%; aspect-ratio: 330 / 690; border-radius: 58px; padding: 10px;
+  background: linear-gradient(140deg, #e6e8ee 0%, #8b8e9c 14%, #3b3d49 30%, #a9acba 48%, #4a4c58 66%, #20222b 82%, #b9bcc8 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.5), inset 0 0 3px 2px rgba(0,0,0,0.5), 0 0 0 1px #0a0a12, 0 40px 120px -20px rgba(139,92,246,0.55), 0 0 90px -10px rgba(139,92,246,0.35);
+  animation: phone-in 1.2s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; text-align: left; }
+@keyframes phone-in { from { opacity: 0; transform: translateY(80px); } }
+.ib { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #5a5c68, #c9ccd7 45%, #4b4d59); }
+.ib-action { left: -3.5px; top: 104px; height: 28px; } .ib-up { left: -3.5px; top: 156px; height: 52px; } .ib-down { left: -3.5px; top: 220px; height: 52px; }
+.ib-power { right: -3.5px; top: 180px; height: 82px; transform: scaleX(-1); }
+.iphone-bezel { height: 100%; border-radius: 49px; background: #000; padding: 6px; box-shadow: 0 0 0 1px #15151d; }
+.iphone-screen { position: relative; height: 100%; border-radius: 43px; overflow: hidden; background: linear-gradient(180deg, #0f0f1a, #07070d); padding: 0 1rem; }
+.island { position: absolute; top: 11px; left: 50%; width: 94px; height: 27px; transform: translateX(-50%); border-radius: 99px; background: #000; z-index: 3; }
+.island i { position: absolute; right: 11px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2b2b4a, #0a0a14 70%); }
+.sbar { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 6px 0.9rem 0 1rem; margin: 0 -0.2rem 0.3rem; font-weight: 600; font-size: 0.86rem; letter-spacing: -0.01em; }
+.sb-icons { display: inline-flex; gap: 6px; align-items: center; } .sb-icons svg { fill: currentColor; display: block; }
+.phone-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.home-bar { position: absolute; bottom: 8px; left: 50%; width: 118px; height: 4.5px; border-radius: 99px; background: rgba(255,255,255,0.85); transform: translateX(-50%); }
+.ph-list { position: relative; padding-bottom: 1.6rem; }
+.ph-list em.failed { color: var(--red); border-color: #4a2a2a; }
+

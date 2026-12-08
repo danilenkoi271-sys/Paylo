@@ -42,11 +42,11 @@ const trend = (a: number, b: number) => (b === 0 ? (a > 0 ? "First revenue in tw
 function Donut({ paid, pending, failed }: { paid: number; pending: number; failed: number }) {
   const total = paid + pending + failed, r = 52, C = 2 * Math.PI * r;
   let off = 0;
-  const seg = [[paid, "#9be15d"], [pending, "#f5c26b"], [failed, "#ff8f8f"]] as const;
+  const seg = [[paid, "#7ee7a5"], [pending, "#f5c26b"], [failed, "#ff8f8f"]] as const;
   return (
     <div className="donut">
       <svg viewBox="0 0 140 140" role="img" aria-label="Payment status split">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#1d1b2c" strokeWidth="16" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#151522" strokeWidth="16" />
         {total > 0 && seg.map(([n, c], i) => { if (!n) return null; const len = (n / total) * C; const el = <circle key={i} cx="70" cy="70" r={r} fill="none" stroke={c} strokeWidth="16" strokeLinecap="round" strokeDasharray={`${Math.max(len - 6, 1)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" />; off += len; return el; })}
       </svg>
       <div><small>Total</small><b>{total}</b></div>

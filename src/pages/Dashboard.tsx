@@ -8,6 +8,8 @@ import Pos from "../components/Pos";
 import PaymentLinks from "../components/PaymentLinks";
 import SolPrice from "../components/SolPrice";
 import SolLogo from "../components/SolLogo";
+import Avatar, { avatarPath, squareJpeg } from "../components/Avatar";
+import { usePrefs } from "../lib/prefs";
 import { money, RevenueBars, useRevenue } from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
@@ -50,6 +52,9 @@ export default function Dashboard() {
   const [testAmount, setTestAmount] = useState("1.00");
   const [mode, setModeState] = useState<"dash" | "pos">(() => (localStorage.getItem("payfi_mode") === "pos" ? "pos" : "dash"));
   const setMode = (m: "dash" | "pos") => { localStorage.setItem("payfi_mode", m); setModeState(m); };
+  const [prefs, setPrefs] = usePrefs();
+  const [uid, setUid] = useState("");
+  const [avVer, setAvVer] = useState(() => Number(localStorage.getItem("payfi_avatar_v") || 0));
   const [tab, setTab] = useState<"home" | "payments" | "links" | "settings">("home");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
@@ -71,6 +76,7 @@ export default function Dashboard() {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return nav("/login", { replace: true });
       setEmail(data.session.user.email ?? "");
+      setUid(data.session.user.id);
       try { await load(); } catch (e) { setMsg({ kind: "error", text: describe(e) }); }
       setReady(true);
     });
@@ -104,6 +110,25 @@ export default function Dashboard() {
   }
 
   const rev = useRevenue(invoices.filter((i) => i.status === "paid").length);
+  async function uploadAvatar(file: File | undefined) {
+    if (!file || !uid) return;
+    setBusy("avatar"); setMsg(null);
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("Please choose an image.");
+      const blob = await squareJpeg(file);
+      const { error } = await supabase.storage.from("avatars").upload(avatarPath(uid), blob, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+      if (error) throw error;
+      const v = Date.now(); localStorage.setItem("payfi_avatar_v", String(v)); setAvVer(v);
+      setMsg({ kind: "ok", text: "Profile picture updated." });
+    } catch (err) { setMsg({ kind: "error", text: err instanceof Error ? err.message : "Upload failed." }); } finally { setBusy(null); }
+  }
+  async function removeAvatar() {
+    setBusy("avatar");
+    await supabase.storage.from("avatars").remove([avatarPath(uid)]);
+    localStorage.setItem("payfi_avatar_v", "0"); setAvVer(0); setBusy(null);
+  }
+
+  const visible = invoices.filter((i) => prefs.showFailed || shown(i) !== "failed");
   const stats = useMemo(() => {
     const paid = invoices.filter((i) => i.status === "paid");
     return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length };
@@ -114,7 +139,7 @@ export default function Dashboard() {
   const mainnet = info?.network === "mainnet";
 
   const renderFeed = (list: InvoiceRow[]) => (
-    <ul className="feed">
+    <ul className={`feed ${prefs.hideBalance ? "hide-amt" : ""}`}>
       {list.map((i) => { const st = shown(i); return (
         <li key={i.id}>
           <span className={`fi ${st}`} aria-hidden="true">
@@ -151,7 +176,7 @@ export default function Dashboard() {
       </header>
 
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
-      <main className="container dash">
+      <main className={`container dash ${prefs.calm ? "calm" : ""}`}>
         {hasMerchant && (
           <nav className="tabs" aria-label="Dashboard sections">
             {([["home", "Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"], ["payments", "Payments", "M4 7h16M4 12h16M4 17h10"], ["links", "Links", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"], ["settings", "Settings", "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"]] as const).map(([k, label, d]) => (
@@ -172,16 +197,16 @@ export default function Dashboard() {
         )}
 
         {hasMerchant && tab === "home" && (
-          <div className="ph" key="home">
+          <div className={`ph ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
             <div className="ph-top">
-              <span className="acct"><i>{info!.merchant!.name.slice(0, 1).toUpperCase()}</i><span><b>{info!.merchant!.name}</b><small>{solAddr ? `${solAddr.slice(0, 4)}…${solAddr.slice(-4)}` : "No wallet set"}</small></span></span>
+              <span className="acct"><Avatar uid={uid} name={info!.merchant!.name} size={34} version={avVer} /><span><b>{info!.merchant!.name}</b><small>{solAddr ? `${solAddr.slice(0, 4)}…${solAddr.slice(-4)}` : "No wallet set"}</small></span></span>
               <span className={`net-dot ${mainnet ? "" : "test"}`}><i />{mainnet ? "Mainnet" : "Devnet"}</span>
             </div>
 
             <div className="ph-bal">
               <p className="ph-cap">Revenue · last 14 days</p>
-              <p className="ph-num">{rev.cur === "USD" ? <sup>$</sup> : null}{money(rev.total)}{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
-              <p className="ph-delta"><span className={rev.thisWeek >= rev.lastWeek ? "up" : "down"}>{rev.thisWeek >= rev.lastWeek ? "+" : "−"}{money(Math.abs(rev.thisWeek - rev.lastWeek))}{rev.lastWeek > 0 && ` ${pct(rev.thisWeek, rev.lastWeek)}`}</span><em>vs previous week</em></p>
+              <p className="ph-num sens">{rev.cur === "USD" ? <sup>$</sup> : null}{money(rev.total)}{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
+              <p className="ph-delta sens"><span className={rev.thisWeek >= rev.lastWeek ? "up" : "down"}>{rev.thisWeek >= rev.lastWeek ? "+" : "−"}{money(Math.abs(rev.thisWeek - rev.lastWeek))}{rev.lastWeek > 0 && ` ${pct(rev.thisWeek, rev.lastWeek)}`}</span><em>vs previous week</em></p>
             </div>
 
             <div className="acts">
@@ -200,7 +225,7 @@ export default function Dashboard() {
 
             <section className="ph-card">
               <div className="t-head"><p className="t-label">Revenue flow</p><span className="tag">Daily</span></div>
-              <RevenueBars data={rev} />
+              <div className="sens"><RevenueBars data={rev} /></div>
             </section>
 
             <section>
@@ -208,14 +233,14 @@ export default function Dashboard() {
               <div className="ph-card row-card">
                 <SolLogo size={42} />
                 <span className="rc-m"><b>Solana</b><small>Receiving currency</small></span>
-                <SolPrice />
+                {prefs.livePrice ? <SolPrice /> : <span className="muted small">Price hidden</span>}
               </div>
             </section>
 
             <section>
               <div className="sect-h"><h2>Activity</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
               <div className="ph-card list-card">
-                {invoices.length === 0 ? <p className="muted small" style={{ padding: ".4rem .4rem" }}>No payments yet. Try a test checkout under Links.</p> : renderFeed(invoices.slice(0, 5))}
+                {invoices.length === 0 ? <p className="muted small" style={{ padding: ".4rem .4rem" }}>No payments yet. Try a test checkout under Links.</p> : renderFeed(visible.slice(0, 5))}
               </div>
             </section>
           </div>
@@ -224,7 +249,7 @@ export default function Dashboard() {
         {hasMerchant && tab === "payments" && (
           <div className="narrow" key="payments">
             <div className="sect-h"><h2>Payments</h2><button type="button" onClick={loadInvoices}>Refresh</button></div>
-            {invoices.length === 0 ? <p className="muted small">No payments yet.</p> : renderFeed(invoices)}
+            {invoices.length === 0 ? <p className="muted small">No payments yet.</p> : renderFeed(visible)}
           </div>
         )}
 
@@ -244,34 +269,71 @@ export default function Dashboard() {
         )}
 
         {(!hasMerchant || tab === "settings") && (
-          <div className="narrow" key="settings">
-            <div className="sect-h"><h2>{hasMerchant ? "Settings" : "Welcome to Payfi"}</h2></div>
-            <form onSubmit={save} className="panel" id="business">
-              <h3>{hasMerchant ? "Business" : "Set up your business"}</h3>
-              <p className="muted small" style={{ marginBottom: ".3rem" }}>Signed in as {email}</p>
-              <p className="muted small">Customers pay straight to your Solana wallet. Payfi never holds your funds.</p>
-              <div className="form">
-                <label>Business name
-                  <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="narrow set" key="settings">
+            {!hasMerchant && <div className="sect-h"><h2>Welcome to Payfi</h2></div>}
+            <form onSubmit={save} className="set-form" id="business">
+              <div className="set-hero">
+                <div className="set-av">
+                  <Avatar uid={uid} name={name || "Payfi"} size={96} version={avVer} />
+                  {hasMerchant && (
+                    <label className="set-cam" title="Change picture">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /></svg>
+                      <input type="file" accept="image/*" hidden disabled={busy !== null} onChange={(e) => { void uploadAvatar(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                  )}
+                </div>
+                <b>{name || "Your business"}</b>
+                <small>{email}</small>
+                {hasMerchant && avVer > 0 && <button type="button" className="link" onClick={removeAvatar} disabled={busy !== null}>Remove picture</button>}
+              </div>
+
+              <p className="set-h">Business</p>
+              <div className="set-card">
+                <label className="set-row"><span>Name</span>
+                  <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Business name" />
                 </label>
-                <label>Solana wallet address
+                <label className="set-row"><span>Wallet</span>
                   <input required spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder="Your SOL receiving address" value={solAddr} onChange={(e) => setSolAddr(e.target.value)} />
                 </label>
-                <label>Success URL <span className="muted small">(optional, customers return here after paying)</span>
-                  <input type="url" placeholder="https://yourshop.com/thanks" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
+                <label className="set-row"><span>Return URL</span>
+                  <input type="url" placeholder="https://yourshop.com/thanks (optional)" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
                 </label>
-                <button className="btn" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save changes" : "Create account"}</button>
               </div>
-              {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ marginTop: "1rem" }}>{msg.text}</p>}
+              <p className="set-note">Customers pay straight to this wallet. Payfi never holds your funds.</p>
+              <button className="btn set-save" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save changes" : "Create account"}</button>
+              {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ marginTop: ".8rem", textAlign: "center" }}>{msg.text}</p>}
             </form>
+
             {hasMerchant && (
               <>
-                <div className="panel" id="apikey">
-                  <h3>API key</h3>
-                  <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
-                  <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={() => rotate()}>Create new API key</button>
+                <p className="set-h">Preferences <em>this device only</em></p>
+                <div className="set-card">
+                  {([
+                    ["hideBalance", "Hide balance", "Blur revenue and amounts, handy in a shop."],
+                    ["showFailed", "Show failed payments", "Include expired and failed payments in activity."],
+                    ["livePrice", "Live SOL price", "Show the current price, refreshed every minute."],
+                    ["calm", "Reduce motion", "Turn off animations and transitions."],
+                  ] as const).map(([k, t, d]) => (
+                    <div className="set-row tog" key={k}>
+                      <span><b>{t}</b><small>{d}</small></span>
+                      <button type="button" role="switch" aria-checked={prefs[k]} aria-label={t} className={`sw ${prefs[k] ? "on" : ""}`} onClick={() => setPrefs({ [k]: !prefs[k] })}><i /></button>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="set-h">Developers</p>
+                <div className="set-card" id="apikey">
+                  <div className="set-row tog">
+                    <span><b>API key</b><small>Only a hash is stored, so it can't be shown again. A new key replaces the old one.</small></span>
+                    <button type="button" className="btn ghost sm" disabled={busy !== null} onClick={() => rotate()}>New key</button>
+                  </div>
                 </div>
                 <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />
+
+                <p className="set-h">Account</p>
+                <div className="set-card">
+                  <button type="button" className="set-row tog danger" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}><span><b>Log out</b><small>{email}</small></span><em>›</em></button>
+                </div>
               </>
             )}
           </div>

@@ -137,12 +137,6 @@ export default function Dashboard() {
     return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length };
   }, [invoices]);
 
-  const posMode = !!info?.merchant && mode === "pos";
-  useEffect(() => {
-    document.body.classList.toggle("dx-body", !posMode);
-    return () => document.body.classList.remove("dx-body");
-  }, [posMode]);
-
   if (!ready) return (<><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
   const hasMerchant = !!info?.merchant;
   const mainnet = info?.network === "mainnet";
@@ -171,7 +165,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className={posMode ? "" : "dx"}>
+    <div>
       <header className="nav">
         <div className="container nav-in app">
           <Logo to="/dashboard" />
@@ -214,27 +208,25 @@ export default function Dashboard() {
         {hasMerchant && tab === "home" && (
           <div className={`home ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
             <div className="hi">
-              <Avatar uid={uid} name={info!.merchant!.name} size={54} version={avVer} />
-              <div><small>Hey,</small><h1>{info!.merchant!.name}</h1></div>
-              {prefs.livePrice && <span className="solchip"><SolLogo size={22} /><SolPrice /></span>}
+              <Avatar uid={uid} name={info!.merchant!.name} size={44} version={avVer} />
+              <div><h1>{info!.merchant!.name}</h1><small>{solAddr ? `${solAddr.slice(0, 4)}…${solAddr.slice(-4)}` : "No wallet set"}</small></div>
+              {prefs.livePrice && <span className="solchip"><SolLogo size={20} /><SolPrice /></span>}
             </div>
 
             <section className="hero">
-              <div className="hero-coin" aria-hidden="true"><SolLogo size={150} /></div>
-              <p className="hero-cap">You made</p>
-              <p className="hero-num sens">{rev.cur === "USD" ? "$" : ""}{money(rev.total)}{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
-              <p className="hero-sub">in the last 14 days
-                <span className={`sticker sens ${rev.thisWeek >= rev.lastWeek ? "" : "neg"}`}>{rev.thisWeek >= rev.lastWeek ? "▲" : "▼"} {money(Math.abs(rev.thisWeek - rev.lastWeek))} vs last week</span></p>
+              <p className="hero-cap">Revenue <span>last 14 days</span></p>
+              <p className="hero-num sens">{rev.cur === "USD" && <sup>$</sup>}{money(rev.total).split(".")[0]}<span>.{money(rev.total).split(".")[1]}</span>{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
+              <p className="hero-sub sens"><i className={rev.thisWeek >= rev.lastWeek ? "up" : "down"}>{rev.thisWeek >= rev.lastWeek ? "▲" : "▼"} {money(Math.abs(rev.thisWeek - rev.lastWeek))}</i> vs the 7 days before</p>
               <div className="hero-act">
-                <button type="button" className="big dark" onClick={() => setMode("pos")}>Charge</button>
-                <button type="button" className="big white" onClick={() => setTab("links")}>Share a link</button>
+                <button type="button" className="big white" onClick={() => setMode("pos")}>Charge in person</button>
+                <button type="button" className="big line" onClick={() => setTab("links")}>Share a link</button>
               </div>
             </section>
 
             <div className="blocks">
-              <div className="blk ink"><b>{stats.paid}</b><span>paid</span></div>
-              <div className="blk"><b>{stats.pending}</b><span>waiting</span></div>
-              <div className="blk hot"><b>{stats.failed}</b><span>failed</span></div>
+              <div className="blk"><span><i className="ok" />Paid</span><b>{stats.paid}</b></div>
+              <div className="blk"><span><i className="wait" />Waiting</span><b>{stats.pending}</b></div>
+              <div className="blk"><span><i className="bad" />Failed</span><b>{stats.failed}</b></div>
             </div>
 
             <section className="bigcard">
@@ -244,7 +236,7 @@ export default function Dashboard() {
 
             <section className="acti">
               <div className="sect-h"><h2>Recent</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
-              {visible.length === 0 ? <p className="muted small">Nothing yet. Tap Charge or Share a link to get your first payment.</p> : renderFeed(visible.slice(0, 5))}
+              {visible.length === 0 ? <p className="muted small">Nothing yet. Charge in person or share a link to get your first payment.</p> : renderFeed(visible.slice(0, 5))}
             </section>
           </div>
         )}
@@ -259,86 +251,109 @@ export default function Dashboard() {
         {hasMerchant && tab === "links" && (
           <div className="narrow" key="links">
             <div id="links"><PaymentLinks /></div>
-            <div className="sect-h" style={{ marginTop: "2rem" }}><h2>Test checkout</h2></div>
-            <div className="panel" id="test">
-              <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
-              <div className="row" style={{ marginTop: "0.9rem" }}>
-                <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 110 }} />
-                <span className="muted">USD</span>
-                <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
+            <section className="sc" id="test">
+              <div className="sc-b">
+                <h3>Test checkout</h3>
+                <p>See exactly what your customers see. Creates a real invoice and opens the checkout in a new tab.</p>
+                <label className="fld">Amount (USD)
+                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" />
+                </label>
               </div>
-            </div>
+              <div className="sc-f"><span>Nothing is charged until someone pays.</span><button type="button" className="btn sm" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button></div>
+            </section>
           </div>
         )}
 
         {(!hasMerchant || tab === "settings") && (
-          <div className="narrow set" key="settings">
-            {!hasMerchant && <div className="sect-h"><h2>Welcome to Payfi</h2></div>}
-            <form onSubmit={save} className="set-form" id="business">
-              <div className="set-hero">
-                <div className="set-av">
-                  <Avatar uid={uid} name={name || "Payfi"} size={96} version={avVer} />
-                  {hasMerchant && (
-                    <label className="set-cam" title="Change picture">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /></svg>
-                      <input type="file" accept="image/*" hidden disabled={busy !== null} onChange={(e) => { void uploadAvatar(e.target.files?.[0]); e.target.value = ""; }} />
-                    </label>
-                  )}
-                </div>
-                <b>{name || "Your business"}</b>
-                <small>{email}</small>
-                {hasMerchant && avVer > 0 && <button type="button" className="link" onClick={removeAvatar} disabled={busy !== null}>Remove picture</button>}
-              </div>
-
-              <p className="set-h">Business</p>
-              <div className="set-card">
-                <label className="set-row"><span>Name</span>
-                  <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Business name" />
-                </label>
-                <label className="set-row"><span>Wallet</span>
-                  <input required spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder="Your SOL receiving address" value={solAddr} onChange={(e) => setSolAddr(e.target.value)} />
-                </label>
-                <label className="set-row"><span>Return URL</span>
-                  <input type="url" placeholder="https://yourshop.com/thanks (optional)" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
-                </label>
-              </div>
-              <p className="set-note">Customers pay straight to this wallet. Payfi never holds your funds.</p>
-              <button className="btn set-save" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save changes" : "Create account"}</button>
-              {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ marginTop: ".8rem", textAlign: "center" }}>{msg.text}</p>}
-            </form>
-
+          <div className="st" key="settings">
             {hasMerchant && (
-              <>
-                <p className="set-h">Preferences <em>this device only</em></p>
-                <div className="set-card">
-                  {([
-                    ["hideBalance", "Hide balance", "Blur revenue and amounts, handy in a shop."],
-                    ["showFailed", "Show failed payments", "Include expired and failed payments in activity."],
-                    ["livePrice", "Live SOL price", "Show the current price, refreshed every minute."],
-                    ["calm", "Reduce motion", "Turn off animations and transitions."],
-                  ] as const).map(([k, t, d]) => (
-                    <div className="set-row tog" key={k}>
-                      <span><b>{t}</b><small>{d}</small></span>
-                      <button type="button" role="switch" aria-checked={prefs[k]} aria-label={t} className={`sw ${prefs[k] ? "on" : ""}`} onClick={() => setPrefs({ [k]: !prefs[k] })}><i /></button>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="set-h">Developers</p>
-                <div className="set-card" id="apikey">
-                  <div className="set-row tog">
-                    <span><b>API key</b><small>Only a hash is stored, so it can't be shown again. A new key replaces the old one.</small></span>
-                    <button type="button" className="btn ghost sm" disabled={busy !== null} onClick={() => rotate()}>New key</button>
-                  </div>
-                </div>
-                <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />
-
-                <p className="set-h">Account</p>
-                <div className="set-card">
-                  <button type="button" className="set-row tog danger" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}><span><b>Log out</b><small>{email}</small></span><em>›</em></button>
-                </div>
-              </>
+              <nav className="st-nav" aria-label="Settings sections">
+                <div className="st-me"><Avatar uid={uid} name={name || "Payfi"} size={44} version={avVer} /><span><b>{name}</b><small>{email}</small></span></div>
+                {([["profile", "Profile"], ["payouts", "Payouts"], ["prefs", "Preferences"], ["dev", "Developers"], ["account", "Account"]] as const).map(([k, l]) => (
+                  <a key={k} href={`#st-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`st-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{l}</a>
+                ))}
+              </nav>
             )}
+            <div className="st-main">
+              {!hasMerchant && <div className="lk-head"><h2>Welcome to Payfi</h2><p>Add your business and the wallet you want to be paid into. It takes a minute.</p></div>}
+              <form onSubmit={save} className="st-form" id="business">
+                <section className="sc" id="st-profile">
+                  <div className="sc-b">
+                    <h3>{hasMerchant ? "Profile" : "Your business"}</h3>
+                    <p>The name and picture you see in your dashboard.</p>
+                    {hasMerchant && (
+                      <div className="pf">
+                        <Avatar uid={uid} name={name || "Payfi"} size={72} version={avVer} />
+                        <div className="pf-act">
+                          <label className="btn ghost sm">{busy === "avatar" ? "Uploading…" : "Upload photo"}
+                            <input type="file" accept="image/*" hidden disabled={busy !== null} onChange={(e) => { void uploadAvatar(e.target.files?.[0]); e.target.value = ""; }} />
+                          </label>
+                          {avVer > 0 && <button type="button" className="link" onClick={removeAvatar} disabled={busy !== null}>Remove</button>}
+                          <small>JPG or PNG. Cropped to a square.</small>
+                        </div>
+                      </div>
+                    )}
+                    <label className="fld">Business name
+                      <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+                    </label>
+                  </div>
+                  <div className="sc-f"><span>Signed in as {email}</span><button className="btn sm" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save" : "Create account"}</button></div>
+                </section>
+
+                <section className="sc" id="st-payouts">
+                  <div className="sc-b">
+                    <h3>Payouts</h3>
+                    <p>Customers pay straight to your wallet. Payfi never holds your funds.</p>
+                    <label className="fld">Solana wallet address
+                      <input required spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder="Your SOL receiving address" value={solAddr} onChange={(e) => setSolAddr(e.target.value)} />
+                    </label>
+                    <label className="fld"><span>Return URL <em>optional</em></span>
+                      <input type="url" placeholder="https://yourshop.com/thanks" value={successUrl} onChange={(e) => setSuccessUrl(e.target.value)} />
+                    </label>
+                  </div>
+                  <div className="sc-f"><span>Customers land here after paying.</span><button className="btn sm" disabled={busy !== null}>{busy === "save" ? "Saving…" : hasMerchant ? "Save" : "Create account"}</button></div>
+                </section>
+                {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ textAlign: "center" }}>{msg.text}</p>}
+              </form>
+
+              {hasMerchant && (
+                <>
+                  <section className="sc" id="st-prefs">
+                    <div className="sc-b">
+                      <h3>Preferences</h3>
+                      <p>Saved on this device only.</p>
+                      <div className="tgs">
+                        {([
+                          ["hideBalance", "Hide balance", "Blur revenue and amounts, handy in a shop."],
+                          ["showFailed", "Show failed payments", "Include expired and failed payments in activity."],
+                          ["livePrice", "Live SOL price", "Show the current price, refreshed every minute."],
+                          ["calm", "Reduce motion", "Turn off animations and transitions."],
+                        ] as const).map(([k, t, d]) => (
+                          <div className="tg" key={k}>
+                            <span><b>{t}</b><small>{d}</small></span>
+                            <button type="button" role="switch" aria-checked={prefs[k]} aria-label={t} className={`sw ${prefs[k] ? "on" : ""}`} onClick={() => setPrefs({ [k]: !prefs[k] })}><i /></button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="sc" id="st-dev">
+                    <div className="sc-b">
+                      <h3>API key</h3>
+                      <p>For connecting your own website. Only a hash is stored, so the key can't be shown again. A new key replaces the old one.</p>
+                    </div>
+                    <div className="sc-f"><span>Keep it secret. Use it on your server only.</span><button type="button" className="btn ghost sm" disabled={busy !== null} onClick={() => rotate()}>Create new key</button></div>
+                  </section>
+                  <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />
+
+                  <section className="sc danger" id="st-account">
+                    <div className="sc-b"><h3>Log out</h3><p>Sign out of Payfi on this device.</p></div>
+                    <div className="sc-f"><span>{email}</span><button type="button" className="btn ghost sm" onClick={() => supabase.auth.signOut().then(() => nav("/login"))}>Log out</button></div>
+                  </section>
+                </>
+              )}
+            </div>
           </div>
         )}
       </main>

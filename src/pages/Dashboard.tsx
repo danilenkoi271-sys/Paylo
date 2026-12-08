@@ -37,8 +37,11 @@ function shown(i: InvoiceRow): "paid" | "pending" | "failed" {
   return Date.now() - new Date(i.created_at).getTime() > 15 * 60_000 ? "failed" : "pending";
 }
 
-const pct = (a: number, b: number) => (b === 0 ? (a > 0 ? "new" : "0%") : `${a >= b ? "+" : ""}${(((a - b) / b) * 100).toFixed(1)}%`);
-
+function dayLabel(iso: string): string {
+  const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((t.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
+  return diff <= 0 ? "Today" : diff === 1 ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+}
 export default function Dashboard() {
   const nav = useNavigate();
   const [ready, setReady] = useState(false);
@@ -134,29 +137,41 @@ export default function Dashboard() {
     return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length };
   }, [invoices]);
 
+  const posMode = !!info?.merchant && mode === "pos";
+  useEffect(() => {
+    document.body.classList.toggle("dx-body", !posMode);
+    return () => document.body.classList.remove("dx-body");
+  }, [posMode]);
+
   if (!ready) return (<><div className="auth-wrap"><p className="muted">Loading…</p></div></>);
   const hasMerchant = !!info?.merchant;
   const mainnet = info?.network === "mainnet";
 
-  const renderFeed = (list: InvoiceRow[]) => (
-    <ul className={`feed ${prefs.hideBalance ? "hide-amt" : ""}`}>
-      {list.map((i) => { const st = shown(i); return (
-        <li key={i.id}>
-          <span className={`fi ${st}`} aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              {st === "paid" ? <path d="M7 7l10 10M17 8v9H8" /> : st === "pending" ? <path d="M12 7v5l3 2" /> : <path d="M7 7l10 10M17 7L7 17" />}
-            </svg>
-          </span>
-          <span className="fm"><b>{st === "paid" ? "Payment received" : st === "pending" ? "Awaiting payment" : "Payment failed"}</b>
-            <small>{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></span>
-          <span className="fa"><b className={st}>{st === "paid" ? "+" : ""}{i.fiat_amount} <em>{i.fiat_currency}</em></b>
-            <small>{i.chosen_coin ? `${i.coin_amount} SOL` : "no payment started"}</small></span>
-        </li>); })}
-    </ul>
-  );
+  const renderFeed = (list: InvoiceRow[]) => {
+    const groups: [string, InvoiceRow[]][] = [];
+    list.forEach((i) => { const k = dayLabel(i.created_at); const g = groups.find((x) => x[0] === k); if (g) g[1].push(i); else groups.push([k, [i]]); });
+    return groups.map(([label, rows]) => (
+      <div className="day" key={label}>
+        <p className="day-h">{label}</p>
+        <ul className={`feed ${prefs.hideBalance ? "hide-amt" : ""}`}>
+          {rows.map((i) => { const st = shown(i); return (
+            <li key={i.id}>
+              <span className={`fi ${st}`} aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                  {st === "paid" ? <path d="M12 5v14M6 13l6 6 6-6" /> : st === "pending" ? <path d="M12 7v5l3 2" /> : <path d="M7 7l10 10M17 7L7 17" />}
+                </svg>
+              </span>
+              <span className="fm"><b>{st === "paid" ? "Paid" : st === "pending" ? "Waiting" : "Failed"}</b>
+                <small>{new Date(i.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}{i.chosen_coin ? ` · ${i.coin_amount} SOL` : ""}</small></span>
+              <span className="fa"><b className={st}>{st === "paid" ? "+" : ""}{i.fiat_amount} <em>{i.fiat_currency}</em></b></span>
+            </li>); })}
+        </ul>
+      </div>
+    ));
+  };
 
   return (
-    <>
+    <div className={posMode ? "" : "dx"}>
       <header className="nav">
         <div className="container nav-in app">
           <Logo to="/dashboard" />
@@ -197,58 +212,46 @@ export default function Dashboard() {
         )}
 
         {hasMerchant && tab === "home" && (
-          <div className={`ph ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
-            <div className="ph-top">
-              <span className="acct"><Avatar uid={uid} name={info!.merchant!.name} size={34} version={avVer} /><span><b>{info!.merchant!.name}</b><small>{solAddr ? `${solAddr.slice(0, 4)}…${solAddr.slice(-4)}` : "No wallet set"}</small></span></span>
-              <span className={`net-dot ${mainnet ? "" : "test"}`}><i />{mainnet ? "Mainnet" : "Devnet"}</span>
+          <div className={`home ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
+            <div className="hi">
+              <Avatar uid={uid} name={info!.merchant!.name} size={54} version={avVer} />
+              <div><small>Hey,</small><h1>{info!.merchant!.name}</h1></div>
+              {prefs.livePrice && <span className="solchip"><SolLogo size={22} /><SolPrice /></span>}
             </div>
 
-            <div className="ph-bal">
-              <p className="ph-cap">Revenue · last 14 days</p>
-              <p className="ph-num sens">{rev.cur === "USD" ? <sup>$</sup> : null}{money(rev.total)}{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
-              <p className="ph-delta sens"><span className={rev.thisWeek >= rev.lastWeek ? "up" : "down"}>{rev.thisWeek >= rev.lastWeek ? "+" : "−"}{money(Math.abs(rev.thisWeek - rev.lastWeek))}{rev.lastWeek > 0 && ` ${pct(rev.thisWeek, rev.lastWeek)}`}</span><em>vs previous week</em></p>
+            <section className="hero">
+              <div className="hero-coin" aria-hidden="true"><SolLogo size={150} /></div>
+              <p className="hero-cap">You made</p>
+              <p className="hero-num sens">{rev.cur === "USD" ? "$" : ""}{money(rev.total)}{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
+              <p className="hero-sub">in the last 14 days
+                <span className={`sticker sens ${rev.thisWeek >= rev.lastWeek ? "" : "neg"}`}>{rev.thisWeek >= rev.lastWeek ? "▲" : "▼"} {money(Math.abs(rev.thisWeek - rev.lastWeek))} vs last week</span></p>
+              <div className="hero-act">
+                <button type="button" className="big dark" onClick={() => setMode("pos")}>Charge</button>
+                <button type="button" className="big white" onClick={() => setTab("links")}>Share a link</button>
+              </div>
+            </section>
+
+            <div className="blocks">
+              <div className="blk ink"><b>{stats.paid}</b><span>paid</span></div>
+              <div className="blk"><b>{stats.pending}</b><span>waiting</span></div>
+              <div className="blk hot"><b>{stats.failed}</b><span>failed</span></div>
             </div>
 
-            <div className="acts">
-              {([["Charge", "M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01", () => setMode("pos"), true], ["Links", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1", () => setTab("links"), false], ["History", "M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v5h-5", () => setTab("payments"), false], ["Settings", "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6", () => setTab("settings"), false]] as const).map(([l, d, fn, pri]) => (
-                <button key={l} type="button" className={pri ? "act pri" : "act"} onClick={fn}>
-                  <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={l === "Charge" ? 3.4 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>{l}
-                </button>
-              ))}
-            </div>
-
-            <div className="trio">
-              <div><i className="ok" /><b>{stats.paid}</b><span>Paid</span></div>
-              <div><i className="wait" /><b>{stats.pending}</b><span>Awaiting</span></div>
-              <div><i className="bad" /><b>{stats.failed}</b><span>Failed</span></div>
-            </div>
-
-            <section className="ph-card">
-              <div className="t-head"><p className="t-label">Revenue flow</p><span className="tag">Daily</span></div>
+            <section className="bigcard">
+              <h2>Day by day</h2>
               <div className="sens"><RevenueBars data={rev} /></div>
             </section>
 
-            <section>
-              <div className="sect-h"><h2>Assets</h2></div>
-              <div className="ph-card row-card">
-                <SolLogo size={42} />
-                <span className="rc-m"><b>Solana</b><small>Receiving currency</small></span>
-                {prefs.livePrice ? <SolPrice /> : <span className="muted small">Price hidden</span>}
-              </div>
-            </section>
-
-            <section>
-              <div className="sect-h"><h2>Activity</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
-              <div className="ph-card list-card">
-                {invoices.length === 0 ? <p className="muted small" style={{ padding: ".4rem .4rem" }}>No payments yet. Try a test checkout under Links.</p> : renderFeed(visible.slice(0, 5))}
-              </div>
+            <section className="acti">
+              <div className="sect-h"><h2>Recent</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
+              {visible.length === 0 ? <p className="muted small">Nothing yet. Tap Charge or Share a link to get your first payment.</p> : renderFeed(visible.slice(0, 5))}
             </section>
           </div>
         )}
 
         {hasMerchant && tab === "payments" && (
           <div className="narrow" key="payments">
-            <div className="sect-h"><h2>Payments</h2><button type="button" onClick={loadInvoices}>Refresh</button></div>
+            <div className="sect-h"><h2>All payments</h2><button type="button" onClick={loadInvoices}>Refresh</button></div>
             {invoices.length === 0 ? <p className="muted small">No payments yet.</p> : renderFeed(visible)}
           </div>
         )}
@@ -341,6 +344,6 @@ export default function Dashboard() {
       </main>
       )}
       {!(hasMerchant && mode === "pos") && <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>}
-    </>
+    </div>
   );
 }

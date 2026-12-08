@@ -31,26 +31,27 @@ export default function RevenueChart({ refreshKey }: { refreshKey: number }) {
     return { bars, total: bars.reduce((n, b) => n + b.value, 0), cur, max: Math.max(...bars.map((b) => b.value), 1) };
   }, [rows]);
 
-  const W = 280, H = 64, gap = 3, bw = (W - gap * (DAYS - 1)) / DAYS;
+  const W = 600, H = 120, gap = 8, bw = (W - gap * (DAYS - 1)) / DAYS;
+  const [whole, frac] = total.toFixed(2).split(".");
   return (
-    <div className="panel chart">
-      <div className="row between">
-        <h2>Revenue</h2>
-        <span className="muted small">last {DAYS} days</span>
-      </div>
-      <p className="chart-total">{total.toFixed(2)} <small>{cur}</small></p>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Revenue per day, last ${DAYS} days`} className="chart-svg">
+    <div className="rv">
+      <span className="rv-label">Revenue <em>· last {DAYS} days</em></span>
+      <p className="rv-total"><span className="rv-cur">{cur === "USD" ? "$" : cur}</span>{Number(whole).toLocaleString("en-US")}<span className="rv-dec">.{frac}</span></p>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Revenue per day, last ${DAYS} days`} className="rv-svg">
+        <defs>
+          <linearGradient id="rvbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9ccff" /><stop offset="1" stopColor="#7c4dff" /></linearGradient>
+        </defs>
         {bars.map((b, i) => {
-          const h = b.value > 0 ? Math.max(3, (b.value / max) * (H - 4)) : 1;
+          const h = b.value > 0 ? Math.max(8, (b.value / max) * (H - 6)) : 4;
           return (
-            <rect key={b.key} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx={1.5} className={b.value > 0 ? "bar on" : "bar"}>
+            <rect key={b.key} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx={bw / 2.4} className={b.value > 0 ? "bar on" : "bar"} fill={b.value > 0 ? "url(#rvbar)" : undefined}>
               <title>{`${b.label}: ${b.value.toFixed(2)} ${cur}`}</title>
             </rect>
           );
         })}
       </svg>
-      <div className="chart-axis"><span>{bars[0].label}</span><span>{bars[DAYS - 1].label}</span></div>
-      {rows !== null && rows.length === 0 && <p className="muted small" style={{ marginTop: "0.5rem" }}>No paid invoices yet.</p>}
+      <div className="rv-axis"><span>{bars[0].label}</span><span>{bars[DAYS - 1].label}</span></div>
+      {rows !== null && rows.length === 0 && <p className="rv-empty">No paid invoices yet. Your first payment will show up here.</p>}
     </div>
   );
 }

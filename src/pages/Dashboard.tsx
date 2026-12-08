@@ -131,64 +131,82 @@ export default function Dashboard() {
 
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
       <main className="container dash view-in">
-        <div className="dash-head">
-          <div>
-            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>
-            <p className="muted">{email}</p>
+        <section className="dh">
+          <div className="dh-top">
+            <div className="dh-id">
+              <span className="dh-av">{(hasMerchant ? info!.merchant!.name : email).trim().charAt(0).toUpperCase() || "P"}</span>
+              <div><b>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</b><small>{email}</small></div>
+            </div>
+            {hasMerchant && <SolPrice />}
           </div>
-          {hasMerchant && <SolPrice />}
-        </div>
+
+          {hasMerchant && <RevenueChart refreshKey={stats.paid} />}
+
+          {hasMerchant && (
+            <div className="dh-acts">
+              {([
+                ["Link", "links", "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"],
+                ["Test", "test", "M5 12h14M12 5v14"],
+                ["API key", "apikey", "M7 14a4 4 0 118 0M15 14h6"],
+                ["Business", "business", "M4 9l1-5h14l1 5M4 9v11h16V9M9 20v-6h6v6"],
+              ] as const).map(([l, id, d]) => (
+                <button type="button" key={id} className="dh-act" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                  <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>{l}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {hasMerchant && (
+            <div className="dh-stats">
+              <span className="ok"><i />{stats.paid} paid</span>
+              <span className="wait"><i />{stats.pending} awaiting</span>
+              <span className="bad"><i />{stats.failed} failed</span>
+            </div>
+          )}
+        </section>
 
         {apiKey && (
-          <div className="notice good" style={{ marginBottom: "1.2rem" }}>
+          <div className="notice good" style={{ margin: "1.2rem 0 0" }}>
             <strong>Your API key. Copy it now, it is shown only once.</strong>
             <div className="row"><code className="addr">{apiKey}</code><CopyButton text={apiKey} /></div>
             <p className="small">Use it as <code>Authorization: Bearer &lt;key&gt;</code> when calling <code>create-invoice</code> from your backend.</p>
           </div>
         )}
 
-        {hasMerchant && (
-          <div className="stats">
-            <div className="stat"><span>Paid</span><b>{stats.paid}</b></div>
-            <div className="stat"><span>Awaiting</span><b>{stats.pending}</b></div>
-            <div className="stat"><span>Failed</span><b>{stats.failed}</b></div>
-          </div>
-        )}
-
         <div className="dash-grid">
           {hasMerchant && (
             <div className="stack main">
-              <RevenueChart refreshKey={stats.paid} />
-              <PaymentLinks />
-              <div className="panel">
-                <div className="row between"><h2>Recent invoices</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
-                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No invoices yet. Try a test checkout above.</p>}
+              <div className="panel" id="invoices">
+                <div className="row between"><h2>Recent payments</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
+                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No payments yet. Try a test checkout.</p>}
                 <div className="table">
                   {invoices.map((i) => (
                     <div className="trow" key={i.id}>
-                      <strong>{i.fiat_amount} {i.fiat_currency}</strong>
-                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "No payment started"}</span><span className="muted small when">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                      <strong>{i.fiat_amount} <small>{i.fiat_currency}</small></strong>
+                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "No payment started"}</span>
+                      <span className="muted small when">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                       <span className={`status ${shown(i)}`}>{shown(i)}</span>
                     </div>
                   ))}
                 </div>
               </div>
+              <div id="links"><PaymentLinks /></div>
             </div>
           )}
           <div className="stack side">
             {hasMerchant && (
-              <div className="panel">
-                <h2>Try a test checkout</h2>
+              <div className="panel" id="test">
+                <h2>Test checkout</h2>
                 <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
                 <div className="row" style={{ marginTop: "0.9rem" }}>
-                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 120 }} />
+                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 110 }} />
                   <span className="muted">USD</span>
                   <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
                 </div>
               </div>
-
             )}
-            <form onSubmit={save} className="panel">
+            <form onSubmit={save} className="panel" id="business">
               <h2>{hasMerchant ? "Business" : "Set up your business"}</h2>
               <p className="muted small">Customers pay straight to your Solana wallet. Payfi never holds your funds.</p>
               <div className="form">
@@ -207,7 +225,7 @@ export default function Dashboard() {
             </form>
 
             {hasMerchant && (
-              <div className="panel">
+              <div className="panel" id="apikey">
                 <h2>API key</h2>
                 <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
                 <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={() => rotate()}>Create new API key</button>
@@ -215,7 +233,6 @@ export default function Dashboard() {
             )}
             {hasMerchant && <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />}
           </div>
-
         </div>
       </main>
       )}

@@ -131,40 +131,27 @@ export default function Dashboard() {
 
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
       <main className="container dash view-in">
-        <section className="dh">
-          <div className="dh-top">
-            <div className="dh-id">
-              <span className="dh-av">{(hasMerchant ? info!.merchant!.name : email).trim().charAt(0).toUpperCase() || "P"}</span>
-              <div><b>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</b><small>{email}</small></div>
-            </div>
-            {hasMerchant && <SolPrice />}
+        <div className="dp-head">
+          <div>
+            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>
+            <p>{email}</p>
           </div>
+          {hasMerchant && <SolPrice />}
+        </div>
 
-          {hasMerchant && <RevenueChart refreshKey={stats.paid} />}
-
-          {hasMerchant && (
-            <div className="dh-acts">
-              {([
-                ["Link", "links", "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"],
-                ["Test", "test", "M5 12h14M12 5v14"],
-                ["API key", "apikey", "M7 14a4 4 0 118 0M15 14h6"],
-                ["Business", "business", "M4 9l1-5h14l1 5M4 9v11h16V9M9 20v-6h6v6"],
-              ] as const).map(([l, id, d]) => (
-                <button type="button" key={id} className="dh-act" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                  <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>{l}
-                </button>
-              ))}
+        {hasMerchant && (
+          <section className="dp-kpis">
+            <div className="dp-card"><RevenueChart refreshKey={stats.paid} /></div>
+            <div className="dp-card dp-counts">
+              <h3>Payments</h3>
+              <dl>
+                <div><dt><i className="ok" />Paid</dt><dd>{stats.paid}</dd></div>
+                <div><dt><i className="wait" />Awaiting</dt><dd>{stats.pending}</dd></div>
+                <div><dt><i className="bad" />Failed</dt><dd>{stats.failed}</dd></div>
+              </dl>
             </div>
-          )}
-
-          {hasMerchant && (
-            <div className="dh-stats">
-              <span className="ok"><i />{stats.paid} paid</span>
-              <span className="wait"><i />{stats.pending} awaiting</span>
-              <span className="bad"><i />{stats.failed} failed</span>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {apiKey && (
           <div className="notice good" style={{ margin: "1.2rem 0 0" }}>
@@ -180,16 +167,21 @@ export default function Dashboard() {
               <div className="panel" id="invoices">
                 <div className="row between"><h2>Recent payments</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
                 {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No payments yet. Try a test checkout.</p>}
-                <div className="table">
-                  {invoices.map((i) => (
-                    <div className="trow" key={i.id}>
-                      <strong>{i.fiat_amount} <small>{i.fiat_currency}</small></strong>
-                      <span className="muted small">{i.chosen_coin ? `${i.coin_amount} SOL` : "No payment started"}</span>
-                      <span className="muted small when">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
-                      <span className={`status ${shown(i)}`}>{shown(i)}</span>
-                    </div>
-                  ))}
-                </div>
+                {invoices.length > 0 && (
+                  <table className="dt">
+                    <thead><tr><th>Amount</th><th className="hide-sm">SOL</th><th className="hide-sm">Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                      {invoices.map((i) => (
+                        <tr key={i.id}>
+                          <td className="amt">{i.fiat_amount} <small>{i.fiat_currency}</small></td>
+                          <td className="hide-sm muted">{i.chosen_coin ? i.coin_amount : "—"}</td>
+                          <td className="hide-sm muted">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+                          <td><span className={`status ${shown(i)}`}>{shown(i)}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
               <div id="links"><PaymentLinks /></div>
             </div>

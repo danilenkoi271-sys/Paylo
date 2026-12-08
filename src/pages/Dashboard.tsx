@@ -37,6 +37,27 @@ function shown(i: InvoiceRow): "paid" | "pending" | "failed" {
   return Date.now() - new Date(i.created_at).getTime() > 15 * 60_000 ? "failed" : "pending";
 }
 
+function Amt({ v, cur = "USD" }: { v: number; cur?: string }) {
+  const [i, d] = money(v).split(".");
+  return <>{cur === "USD" ? "$" : ""}{i}<span className="dim">.{d}</span></>;
+}
+const chipPct = (a: number, b: number) => (b === 0 ? (a > 0 ? "new" : "0%") : `${(((a - b) / b) * 100).toFixed(0)}%`);
+
+function Gauge({ paid, pending, failed }: { paid: number; pending: number; failed: number }) {
+  const total = paid + pending + failed, r = 80, H = Math.PI * r, C = 2 * Math.PI * r;
+  let off = 0;
+  const seg = [[paid, "#a98bff"], [pending, "#6fd3e8"], [failed, "#ff9fc4"]] as const;
+  return (
+    <div className="gauge">
+      <svg viewBox="0 0 200 108" role="img" aria-label="Payment status split">
+        <circle cx="100" cy="100" r={r} fill="none" stroke="#24242d" strokeWidth="14" strokeDasharray={`${H} ${C}`} transform="rotate(180 100 100)" strokeLinecap="round" />
+        {total > 0 && seg.map(([n, c], i) => { if (!n) return null; const len = (n / total) * H; const el = <circle key={i} cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${Math.max(len - 8, 1)} ${C}`} strokeDashoffset={-off} transform="rotate(180 100 100)" />; off += len; return el; })}
+      </svg>
+      <div><b>{total}</b><small>payments</small></div>
+    </div>
+  );
+}
+
 function dayLabel(iso: string): string {
   const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0);
   const diff = Math.round((t.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
@@ -58,6 +79,7 @@ export default function Dashboard() {
   const [prefs, setPrefs] = usePrefs();
   const [uid, setUid] = useState("");
   const [avVer, setAvVer] = useState(() => Number(localStorage.getItem("payfi_avatar_v") || 0));
+  const [fil, setFil] = useState<"all" | "paid" | "failed">("all");
   const [tab, setTab] = useState<"home" | "payments" | "links" | "settings">("home");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
@@ -205,41 +227,74 @@ export default function Dashboard() {
           </div>
         )}
 
-        {hasMerchant && tab === "home" && (
-          <div className={`home ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
-            <div className="hi">
-              <Avatar uid={uid} name={info!.merchant!.name} size={44} version={avVer} />
-              <div><h1>{info!.merchant!.name}</h1><small>{solAddr ? `${solAddr.slice(0, 4)}…${solAddr.slice(-4)}` : "No wallet set"}</small></div>
-              {prefs.livePrice && <span className="solchip"><SolLogo size={20} /><SolPrice /></span>}
+        {hasMerchant && tab === "home" && (() => {
+          const total = invoices.length, goalPct = rev.lastWeek > 0 ? Math.min(100, (rev.thisWeek / rev.lastWeek) * 100) : 0;
+          const incoming = invoices.filter((i) => shown(i) === "pending").reduce((n, i) => n + Number(i.fiat_amount), 0);
+          const hist = visible.filter((i) => fil === "all" || (fil === "paid" ? shown(i) === "paid" : shown(i) === "failed")).slice(0, 5);
+          const up = rev.thisWeek >= rev.lastWeek;
+          const arrow = (to: "payments" | "links" | "settings") => <button type="button" className="nt-go" aria-label={`Open ${to}`} onClick={() => setTab(to)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M8 7h9v9" /></svg></button>;
+          return (
+          <div className={`nv ${prefs.hideBalance ? "hide-amt" : ""}`} key="home">
+            <div className="nv-c nv-c1">
+              <section className="nt"><p className="nt-l">Paid this week</p><p className="nt-n sens"><Amt v={rev.thisWeek} cur={rev.cur} /></p><span className={`nt-chip ${up ? "" : "neg"}`}>{up ? "▲" : "▼"} {chipPct(rev.thisWeek, rev.lastWeek)}</span></section>
+              <section className="nt"><p className="nt-l">Failed</p><p className="nt-n">{stats.failed}<span className="dim"> of {total}</span></p><span className="nt-chip neg">{stats.pending} waiting</span></section>
+              <section className="nt nt-gauge"><div className="nt-h"><p className="nt-l">Payment status</p>{arrow("payments")}</div>
+                <Gauge paid={stats.paid} pending={stats.pending} failed={stats.failed} />
+                <ul className="nt-leg"><li><i style={{ background: "#a98bff" }} />Paid<b>{total ? Math.round((stats.paid / total) * 100) : 0}%</b></li><li><i style={{ background: "#6fd3e8" }} />Waiting<b>{total ? Math.round((stats.pending / total) * 100) : 0}%</b></li><li><i style={{ background: "#ff9fc4" }} />Failed<b>{total ? Math.round((stats.failed / total) * 100) : 0}%</b></li></ul></section>
+              <section className="nt"><p className="nt-l">Quick actions</p>
+                <div className="qk">
+                  <button type="button" onClick={() => setMode("pos")}><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"><path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" /></svg></span>Charge</button>
+                  <button type="button" onClick={() => setTab("links")}><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg></span>Link</button>
+                  <button type="button" onClick={() => setTab("settings")}><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6" /></svg></span>Settings</button>
+                </div></section>
             </div>
 
-            <section className="hero">
-              <p className="hero-cap">Revenue <span>last 14 days</span></p>
-              <p className="hero-num sens">{rev.cur === "USD" && <sup>$</sup>}{money(rev.total).split(".")[0]}<span>.{money(rev.total).split(".")[1]}</span>{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
-              <p className="hero-sub sens"><i className={rev.thisWeek >= rev.lastWeek ? "up" : "down"}>{rev.thisWeek >= rev.lastWeek ? "▲" : "▼"} {money(Math.abs(rev.thisWeek - rev.lastWeek))}</i> vs the 7 days before</p>
-              <div className="hero-act">
-                <button type="button" className="big white" onClick={() => setMode("pos")}>Charge in person</button>
-                <button type="button" className="big line" onClick={() => setTab("links")}>Share a link</button>
+            <div className="nv-c nv-c2">
+              <section className="nt nt-hero">
+                <div className="nt-h"><p className="nt-l">Total revenue <span>last 14 days</span></p>{arrow("payments")}</div>
+                <p className="nt-big sens"><Amt v={rev.total} cur={rev.cur} />{rev.cur !== "USD" && <small>{rev.cur}</small>}</p>
+                <div className="nt-foot">
+                  <span className="chips sens"><i className="wh">{up ? "▲" : "▼"} {chipPct(rev.thisWeek, rev.lastWeek)}</i><i className="wh">{up ? "+" : "−"}{money(Math.abs(rev.thisWeek - rev.lastWeek))}</i></span>
+                  <span className="spark sens" aria-hidden="true">{rev.bars.map((b) => <u key={b.key} style={{ height: `${b.value > 0 ? 18 + (b.value / rev.max) * 82 : 8}%` }} />)}</span>
+                </div>
+              </section>
+              <div className="nv-row">
+                <section className="nt nt-goal"><span className="goal-fill" style={{ width: `${goalPct}%` }} />
+                  <div className="nt-h"><p className="nt-l">Weekly goal</p></div>
+                  <p className="nt-n sens"><Amt v={rev.thisWeek} cur={rev.cur} /><span className="dim small"> /{rev.lastWeek > 0 ? `$${money(rev.lastWeek).slice(0, -3)}` : "—"}</span></p>
+                  <small className="nt-s">{rev.lastWeek > 0 ? "Beat last week" : "No week to beat yet"}</small></section>
+                <section className="nt nt-sol"><div className="nt-h"><p className="nt-l">SOL price</p><SolLogo size={26} /></div>
+                  {prefs.livePrice ? <SolPrice /> : <p className="nt-n dim">Hidden</p>}</section>
               </div>
-            </section>
-
-            <div className="blocks">
-              <div className="blk"><span><i className="ok" />Paid</span><b>{stats.paid}</b></div>
-              <div className="blk"><span><i className="wait" />Waiting</span><b>{stats.pending}</b></div>
-              <div className="blk"><span><i className="bad" />Failed</span><b>{stats.failed}</b></div>
+              <section className="nt"><div className="nt-h"><p className="nt-l">Revenue</p><span className="nt-tag">Daily</span></div>
+                <div className="sens"><RevenueBars data={rev} /></div></section>
             </div>
 
-            <section className="bigcard">
-              <h2>Day by day</h2>
-              <div className="sens"><RevenueBars data={rev} /></div>
-            </section>
-
-            <section className="acti">
-              <div className="sect-h"><h2>Recent</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
-              {visible.length === 0 ? <p className="muted small">Nothing yet. Charge in person or share a link to get your first payment.</p> : renderFeed(visible.slice(0, 5))}
-            </section>
+            <div className="nv-c nv-c3">
+              <section className="nt nt-hist">
+                <div className="nt-h"><p className="nt-l">Transaction history</p>{arrow("payments")}</div>
+                <div className="seg" role="tablist">{(["all", "paid", "failed"] as const).map((k) => <button key={k} type="button" className={fil === k ? "on" : ""} onClick={() => setFil(k)}>{k === "all" ? "All" : k === "paid" ? "Paid" : "Failed"}</button>)}</div>
+                {hist.length === 0 ? <p className="muted small" style={{ marginTop: "1rem" }}>{invoices.length === 0 ? "Nothing yet. Charge in person or share a link." : "Nothing in this filter."}</p> : (
+                  <ul className={`hl ${prefs.hideBalance ? "hide-amt" : ""}`}>
+                    {hist.map((i) => { const st = shown(i); return (
+                      <li key={i.id}>
+                        <span className={`hl-i ${st}`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{st === "paid" ? <path d="M12 5v14M6 13l6 6 6-6" /> : st === "pending" ? <path d="M12 7v5l3 2" /> : <path d="M7 7l10 10M17 7L7 17" />}</svg></span>
+                        <span className="hl-m"><b>{st === "paid" ? "Payment received" : st === "pending" ? "Waiting for payment" : "Payment failed"}</b><small>{new Date(i.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {new Date(i.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</small></span>
+                        <span className={`hl-a ${st} fa`}>{st === "paid" ? "+" : ""}{i.fiat_amount}</span>
+                      </li>); })}
+                  </ul>
+                )}
+              </section>
+              <section className="nt nt-card">
+                <div className="nt-h"><SolLogo size={30} />{arrow("settings")}</div>
+                <p className="nt-l" style={{ marginTop: "1.6rem" }}>Incoming</p>
+                <p className="nt-big sm sens"><Amt v={incoming} cur={rev.cur} /></p>
+                <div className="card-foot"><span>{solAddr ? `${solAddr.slice(0, 4)} •••• ${solAddr.slice(-4)}` : "No wallet set"}</span><span>{info!.merchant!.name}</span></div>
+              </section>
+            </div>
           </div>
-        )}
+          );
+        })()}
 
         {hasMerchant && tab === "payments" && (
           <div className="narrow" key="payments">

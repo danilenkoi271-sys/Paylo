@@ -7,6 +7,7 @@ import { LegalFooterLinks } from "./Legal";
 import Pos from "../components/Pos";
 import PaymentLinks from "../components/PaymentLinks";
 import SolPrice from "../components/SolPrice";
+import SolLogo from "../components/SolLogo";
 import RevenueChart from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
@@ -47,6 +48,7 @@ export default function Dashboard() {
   const [testAmount, setTestAmount] = useState("1.00");
   const [mode, setModeState] = useState<"dash" | "pos">(() => (localStorage.getItem("payfi_mode") === "pos" ? "pos" : "dash"));
   const setMode = (m: "dash" | "pos") => { localStorage.setItem("payfi_mode", m); setModeState(m); };
+  const [tab, setTab] = useState<"home" | "payments" | "links" | "settings">("home");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
@@ -108,9 +110,25 @@ export default function Dashboard() {
   const hasMerchant = !!info?.merchant;
   const mainnet = info?.network === "mainnet";
 
+  const renderFeed = (list: InvoiceRow[]) => (
+    <ul className="feed">
+      {list.map((i) => { const st = shown(i); return (
+        <li key={i.id}>
+          <span className={`fi ${st}`} aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              {st === "paid" ? <path d="M7 7l10 10M17 8v9H8" /> : st === "pending" ? <path d="M12 7v5l3 2" /> : <path d="M7 7l10 10M17 7L7 17" />}
+            </svg>
+          </span>
+          <span className="fm"><b>{st === "paid" ? "Payment received" : st === "pending" ? "Awaiting payment" : "Payment failed"}</b>
+            <small>{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></span>
+          <span className="fa"><b className={st}>{st === "paid" ? "+" : ""}{i.fiat_amount} <em>{i.fiat_currency}</em></b>
+            <small>{i.chosen_coin ? `${i.coin_amount} SOL` : "no payment started"}</small></span>
+        </li>); })}
+    </ul>
+  );
+
   return (
     <>
-      
       <header className="nav">
         <div className="container nav-in app">
           <Logo to="/dashboard" />
@@ -130,76 +148,73 @@ export default function Dashboard() {
       </header>
 
       {hasMerchant && mode === "pos" ? <Pos business={info!.merchant!.name} /> : (
-      <main className="container dash view-in">
-        <div className="dp-head">
-          <div>
-            <h1>{hasMerchant ? info!.merchant!.name : "Welcome to Payfi"}</h1>
-            <p>{email}</p>
-          </div>
-          {hasMerchant && <SolPrice />}
-        </div>
-
+      <main className="container dash">
         {hasMerchant && (
-          <section className="dp-kpis">
-            <div className="dp-card"><RevenueChart refreshKey={stats.paid} /></div>
-            <div className="dp-card dp-counts">
-              <h3>Payments</h3>
-              <dl>
-                <div><dt><i className="ok" />Paid</dt><dd>{stats.paid}</dd></div>
-                <div><dt><i className="wait" />Awaiting</dt><dd>{stats.pending}</dd></div>
-                <div><dt><i className="bad" />Failed</dt><dd>{stats.failed}</dd></div>
-              </dl>
-            </div>
-          </section>
+          <nav className="tabs" aria-label="Dashboard sections">
+            {([["home", "Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"], ["payments", "Payments", "M4 7h16M4 12h16M4 17h10"], ["links", "Links", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"], ["settings", "Settings", "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"]] as const).map(([k, label, d]) => (
+              <button key={k} type="button" className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
         )}
 
         {apiKey && (
-          <div className="notice good" style={{ margin: "1.2rem 0 0" }}>
+          <div className="notice good" style={{ margin: "0 0 1rem" }}>
             <strong>Your API key. Copy it now, it is shown only once.</strong>
             <div className="row"><code className="addr">{apiKey}</code><CopyButton text={apiKey} /></div>
             <p className="small">Use it as <code>Authorization: Bearer &lt;key&gt;</code> when calling <code>create-invoice</code> from your backend.</p>
           </div>
         )}
 
-        <div className="dash-grid">
-          {hasMerchant && (
-            <div className="stack main">
-              <div className="panel" id="invoices">
-                <div className="row between"><h2>Recent payments</h2><button type="button" className="btn ghost sm" onClick={loadInvoices}>Refresh</button></div>
-                {invoices.length === 0 && <p className="muted small" style={{ marginTop: "0.6rem" }}>No payments yet. Try a test checkout.</p>}
-                {invoices.length > 0 && (
-                  <table className="dt">
-                    <thead><tr><th>Amount</th><th className="hide-sm">SOL</th><th className="hide-sm">Date</th><th>Status</th></tr></thead>
-                    <tbody>
-                      {invoices.map((i) => (
-                        <tr key={i.id}>
-                          <td className="amt">{i.fiat_amount} <small>{i.fiat_currency}</small></td>
-                          <td className="hide-sm muted">{i.chosen_coin ? i.coin_amount : "—"}</td>
-                          <td className="hide-sm muted">{new Date(i.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
-                          <td><span className={`status ${shown(i)}`}>{shown(i)}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+        {hasMerchant && tab === "home" && (
+          <div className="home" key="home">
+            <section className="vcard">
+              <div className="vc-top"><span className="vc-name">{info!.merchant!.name}</span><SolLogo size={30} /></div>
+              <RevenueChart refreshKey={stats.paid} />
+              <div className="vc-foot"><span>{solAddr ? `${solAddr.slice(0, 4)} •••• ${solAddr.slice(-4)}` : "No wallet set"}</span><SolPrice /></div>
+            </section>
+            <div className="home-side">
+              <div className="figs">
+                <div><b>{stats.paid}</b><span>Paid</span></div>
+                <div><b>{stats.pending}</b><span>Awaiting</span></div>
+                <div><b>{stats.failed}</b><span>Failed</span></div>
               </div>
-              <div id="links"><PaymentLinks /></div>
+              <div className="sect-h"><h2>Latest activity</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
+              {invoices.length === 0 ? <p className="muted small">No payments yet. Create a test checkout under Links.</p> : renderFeed(invoices.slice(0, 5))}
             </div>
-          )}
-          <div className="stack side">
-            {hasMerchant && (
-              <div className="panel" id="test">
-                <h2>Test checkout</h2>
-                <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
-                <div className="row" style={{ marginTop: "0.9rem" }}>
-                  <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 110 }} />
-                  <span className="muted">USD</span>
-                  <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
-                </div>
+          </div>
+        )}
+
+        {hasMerchant && tab === "payments" && (
+          <div className="narrow" key="payments">
+            <div className="sect-h"><h2>Payments</h2><button type="button" onClick={loadInvoices}>Refresh</button></div>
+            {invoices.length === 0 ? <p className="muted small">No payments yet.</p> : renderFeed(invoices)}
+          </div>
+        )}
+
+        {hasMerchant && tab === "links" && (
+          <div className="narrow" key="links">
+            <div id="links"><PaymentLinks /></div>
+            <div className="sect-h" style={{ marginTop: "2rem" }}><h2>Test checkout</h2></div>
+            <div className="panel" id="test">
+              <p className="muted small">Creates an invoice and opens the customer checkout in a new tab.</p>
+              <div className="row" style={{ marginTop: "0.9rem" }}>
+                <input value={testAmount} onChange={(e) => setTestAmount(e.target.value)} inputMode="decimal" aria-label="Amount in USD" style={{ maxWidth: 110 }} />
+                <span className="muted">USD</span>
+                <button type="button" className="btn" disabled={busy !== null} onClick={testInvoice}>{busy === "test" ? "…" : "Open checkout"}</button>
               </div>
-            )}
+            </div>
+          </div>
+        )}
+
+        {(!hasMerchant || tab === "settings") && (
+          <div className="narrow" key="settings">
+            <div className="sect-h"><h2>{hasMerchant ? "Settings" : "Welcome to Payfi"}</h2></div>
             <form onSubmit={save} className="panel" id="business">
-              <h2>{hasMerchant ? "Business" : "Set up your business"}</h2>
+              <h3>{hasMerchant ? "Business" : "Set up your business"}</h3>
+              <p className="muted small" style={{ marginBottom: ".3rem" }}>Signed in as {email}</p>
               <p className="muted small">Customers pay straight to your Solana wallet. Payfi never holds your funds.</p>
               <div className="form">
                 <label>Business name
@@ -215,17 +230,18 @@ export default function Dashboard() {
               </div>
               {msg && <p className={`${msg.kind === "error" ? "err" : "ok"} pre`} style={{ marginTop: "1rem" }}>{msg.text}</p>}
             </form>
-
             {hasMerchant && (
-              <div className="panel" id="apikey">
-                <h2>API key</h2>
-                <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
-                <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={() => rotate()}>Create new API key</button>
-              </div>
+              <>
+                <div className="panel" id="apikey">
+                  <h3>API key</h3>
+                  <p className="muted small">We only store a hash of your key, so it can't be shown again. Lost it? Creating a new one invalidates the old one.</p>
+                  <button type="button" className="btn ghost sm" style={{ marginTop: "0.8rem" }} disabled={busy !== null} onClick={() => rotate()}>Create new API key</button>
+                </div>
+                <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />
+              </>
             )}
-            {hasMerchant && <InstallPrompt apiKey={apiKey} busy={busy !== null} onNeedKey={() => rotate()} />}
           </div>
-        </div>
+        )}
       </main>
       )}
       {!(hasMerchant && mode === "pos") && <footer className="footer"><div className="container footer-in"><span>payfi</span><LegalFooterLinks /></div></footer>}

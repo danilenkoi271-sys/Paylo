@@ -8,7 +8,7 @@ import Pos from "../components/Pos";
 import PaymentLinks from "../components/PaymentLinks";
 import SolPrice from "../components/SolPrice";
 import SolLogo from "../components/SolLogo";
-import RevenueChart from "../components/RevenueChart";
+import { money, RevenueBars, useRevenue } from "../components/RevenueChart";
 import { supabase } from "../lib/supabase";
 import { merchantCall, MerchantApiError, type InvoiceRow, type MerchantInfo } from "../lib/merchantApi";
 
@@ -33,6 +33,25 @@ function shown(i: InvoiceRow): "paid" | "pending" | "failed" {
   if (exp && new Date(exp).getTime() + GRACE_MS <= Date.now()) return "failed";
   // Older than 15 minutes and still pending: the checkout lock is over.
   return Date.now() - new Date(i.created_at).getTime() > 15 * 60_000 ? "failed" : "pending";
+}
+
+const pct = (a: number, b: number) => (b === 0 ? (a > 0 ? "new" : "0%") : `${a >= b ? "+" : ""}${(((a - b) / b) * 100).toFixed(1)}%`);
+const pctOf = (a: number, t: number) => (t === 0 ? "0%" : `${Math.round((a / t) * 100)}%`);
+const trend = (a: number, b: number) => (b === 0 ? (a > 0 ? "First revenue in two weeks" : "No revenue yet") : `${pct(a, b)} revenue`);
+
+function Donut({ paid, pending, failed }: { paid: number; pending: number; failed: number }) {
+  const total = paid + pending + failed, r = 52, C = 2 * Math.PI * r;
+  let off = 0;
+  const seg = [[paid, "#9be15d"], [pending, "#f5c26b"], [failed, "#ff8f8f"]] as const;
+  return (
+    <div className="donut">
+      <svg viewBox="0 0 140 140" role="img" aria-label="Payment status split">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#1d1b2c" strokeWidth="16" />
+        {total > 0 && seg.map(([n, c], i) => { if (!n) return null; const len = (n / total) * C; const el = <circle key={i} cx="70" cy="70" r={r} fill="none" stroke={c} strokeWidth="16" strokeLinecap="round" strokeDasharray={`${Math.max(len - 6, 1)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 70 70)" />; off += len; return el; })}
+      </svg>
+      <div><small>Total</small><b>{total}</b></div>
+    </div>
+  );
 }
 
 export default function Dashboard() {
@@ -101,6 +120,7 @@ export default function Dashboard() {
     } catch (err) { setMsg({ kind: "error", text: describe(err) }); } finally { setBusy(null); }
   }
 
+  const rev = useRevenue(invoices.filter((i) => i.status === "paid").length);
   const stats = useMemo(() => {
     const paid = invoices.filter((i) => i.status === "paid");
     return { failed: invoices.filter((i) => shown(i) === "failed").length, paid: paid.length, pending: invoices.filter((i) => shown(i) === "pending").length };
@@ -169,21 +189,69 @@ export default function Dashboard() {
         )}
 
         {hasMerchant && tab === "home" && (
-          <div className="home" key="home">
-            <section className="vcard">
-              <div className="vc-top"><span className="vc-name">{info!.merchant!.name}</span><SolLogo size={30} /></div>
-              <RevenueChart refreshKey={stats.paid} />
-              <div className="vc-foot"><span>{solAddr ? `${solAddr.slice(0, 4)} •••• ${solAddr.slice(-4)}` : "No wallet set"}</span><SolPrice /></div>
-            </section>
-            <div className="home-side">
-              <div className="figs">
-                <div><b>{stats.paid}</b><span>Paid</span></div>
-                <div><b>{stats.pending}</b><span>Awaiting</span></div>
-                <div><b>{stats.failed}</b><span>Failed</span></div>
+          <div className="bento" key="home">
+            <h1 className="bt-title">{info!.merchant!.name}</h1>
+
+            <div className="bl">
+            <section className="tile bal">
+              <p className="t-label">Total revenue <span>last 14 days</span></p>
+              <p className="bal-num">{money(rev.total)}<small>{rev.cur}</small></p>
+              <p className="bal-sub">{trend(rev.thisWeek, rev.lastWeek)}{rev.lastWeek > 0 ? " vs the week before" : ""}</p>
+              <div className="bal-act">
+                <button type="button" className="pill dark" onClick={() => setTab("links")}>New payment</button>
+                <button type="button" className="pill light" onClick={() => setMode("pos")}>Open POS</button>
               </div>
-              <div className="sect-h"><h2>Latest activity</h2><button type="button" onClick={() => setTab("payments")}>See all</button></div>
-              {invoices.length === 0 ? <p className="muted small">No payments yet. Create a test checkout under Links.</p> : renderFeed(invoices.slice(0, 5))}
+            </section>
+
+            <section className="tile mini inc">
+              <p className="t-label">Paid</p>
+              <p className="mini-num">{stats.paid}</p>
+              <p className="t-sub">{money(rev.thisWeek)} {rev.cur} this week <i className={`chip ${rev.thisWeek >= rev.lastWeek ? "up" : "down"}`}>{pct(rev.thisWeek, rev.lastWeek)}</i></p>
+            </section>
+            <section className="tile mini exp">
+              <p className="t-label">Failed</p>
+              <p className="mini-num">{stats.failed}</p>
+              <p className="t-sub">{stats.pending} awaiting right now</p>
+            </section>
+
+            <section className="tile flowt">
+              <div className="t-head"><p className="t-label">Revenue flow</p><span className="tag">Daily</span></div>
+              <RevenueBars data={rev} />
+            </section>
+
+            <section className="tile statt">
+              <div className="t-head"><p className="t-label">Payment status</p><span className="tag">All time</span></div>
+              <div className="statt-in">
+                <Donut paid={stats.paid} pending={stats.pending} failed={stats.failed} />
+                <ul className="legend">
+                  <li><i className="ok" />Paid <b>{pctOf(stats.paid, invoices.length)}</b></li>
+                  <li><i className="wait" />Awaiting <b>{pctOf(stats.pending, invoices.length)}</b></li>
+                  <li><i className="bad" />Failed <b>{pctOf(stats.failed, invoices.length)}</b></li>
+                </ul>
+              </div>
+            </section>
+
+            <section className="tile recent">
+              <div className="t-head"><p className="t-label">Recent transactions <span>{invoices.length}</span></p><button type="button" className="link" onClick={() => setTab("payments")}>See all</button></div>
+              {invoices.length === 0 ? <p className="muted small">No payments yet. Try a test checkout.</p> : renderFeed(invoices.slice(0, 4))}
+            </section>
             </div>
+
+            <aside className="tile wallet">
+              <div className="t-head"><p className="t-label">Wallet</p><SolPrice /></div>
+              <div className="cstack" aria-hidden="true"><i /><i /><i /></div>
+              <div className="wcard">
+                <SolLogo size={30} />
+                <b>{solAddr ? `${solAddr.slice(0, 4)} •••• •••• ${solAddr.slice(-4)}` : "No wallet set"}</b>
+                <span>{info!.merchant!.name}</span>
+              </div>
+              <ul className="qa">
+                {([["Payment links", "links", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"], ["Test checkout", "links", "M5 12h14M13 6l6 6-6 6"], ["API key", "settings", "M15 7a4 4 0 1 1-3.5 6L4 20.500V17h3v-3h3"]] as const).map(([l, t, d]) => (
+                  <li key={l}><button type="button" onClick={() => setTab(t)}><span className="qi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>{l}<em>›</em></button></li>
+                ))}
+              </ul>
+            </aside>
+
           </div>
         )}
 

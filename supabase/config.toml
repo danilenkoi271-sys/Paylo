@@ -16,3 +16,9 @@ verify_jwt = false
 verify_jwt = false
 [functions.verify-endpoints]
 verify_jwt = false
+[functions.check-payment]
+verify_jwt = false
+[functions.payment-link]
+verify_jwt = false
+[functions.merchant-api]
+verify_jwt = false

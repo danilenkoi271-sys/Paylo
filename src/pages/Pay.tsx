@@ -40,8 +40,15 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
   );
 }
 
+// True when this page sits inside a frame of a different origin (clickjacking / address-overlay risk).
+function framedByOtherSite(): boolean {
+  if (window.top === window.self) return false;
+  try { return window.top!.location.origin !== window.location.origin; } catch { return true; }
+}
+
 export default function Pay() {
   const { invoiceId = "" } = useParams();
+  const framed = framedByOtherSite();
   const [inv, setInv] = useState<InvoiceView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -161,6 +168,17 @@ export default function Pay() {
     );
   }
 
+  if (framed) {
+    return (
+      <Shell>
+        <div className="pay-body" style={{ textAlign: "center" }}>
+          <p>For your safety, this payment can’t be shown inside another website.</p>
+          <a className="btn block" href={window.location.href} target="_blank" rel="noopener noreferrer">Open secure checkout</a>
+        </div>
+      </Shell>
+    );
+  }
+
   const { lock } = inv;
   return (
     <Shell right={<span className={`timer ${left < 60 ? "low" : ""}`}>{left === 0 ? "Time is up" : `Locked ${mmss(left)}`}</span>}>
@@ -176,7 +194,7 @@ export default function Pay() {
         <button className="btn block" disabled={checking} onClick={iHavePaid}>{checking ? "Checking…" : "I have paid"}</button>
         <div className="pay-status"><Orb size={28} state={checking ? "working" : checkNote ? "retrying" : "waiting"} /><span>{checking ? "Checking the blockchain…" : checkNote ?? "Send the payment, then press the button."}</span></div>
       </div>
-      <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one.</p>
+      <p className="pay-note">Send the exact amount, all digits. The last digits identify your payment. Use a wallet other than the receiving one. Payfi does not verify merchants: only pay businesses you trust.</p>
     </Shell>
   );
 }

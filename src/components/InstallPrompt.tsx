@@ -25,11 +25,17 @@ Payfi hosts the payment page. My site only creates an invoice and sends the cust
 2. Create ONE backend function (e.g. "payfi-checkout") that the Buy buttons call with the product id. The server must look up the price itself from the product list above (never trust a price sent by the browser), then call:
    POST ${FUNCTIONS_URL}/create-invoice
    Headers: Authorization: Bearer <PAYFI_API_KEY>, Content-Type: application/json
-   Body: { "amount": "<price>", "currency": "USD", "order_id": "<product name or order id>", "success_url": "<my site URL>/thanks" }
+   Body: { "amount": "<price>", "currency": "USD", "order_id": "<a unique random UUID that you generate for this order>", "success_url": "<my site URL>/thanks" }
    Response: { "invoice_id": "...", "checkout_url": "..." }
    Return checkout_url to the browser and redirect the customer to it (window.location.assign).
 
-3. Create a /thanks page. Payfi sends the customer back to it as /thanks?invoice_id=<id> after paying. On load, verify the payment server-side before showing anything: GET ${FUNCTIONS_URL}/invoice-status?id=<invoice_id> returns { "status": "pending" | "paid" | "expired" }. Only show "Thank you, payment received" (and unlock/deliver the product) when status is "paid". If it is "pending", show "waiting for confirmation" and re-check every 5 seconds. Never trust the URL alone.
+3. Save every order. Right after step 2 succeeds, store { order_id, invoice_id, expected amount, currency, product, fulfilled: false } in the site's database.
+
+4. Create a /thanks page. Payfi sends the customer back to it as /thanks?invoice_id=<id> after paying. That URL is NOT proof of payment: anyone can paste ANY invoice id (for example one from a cheaper order, or one that was already used) into it. So verify on the SERVER, never in the browser:
+   - Look up the saved order by invoice_id. If there is none, reject it.
+   - Call GET ${FUNCTIONS_URL}/invoice-status?id=<invoice_id> from the backend with the header Authorization: Bearer <PAYFI_API_KEY>. It returns { "status", "order_id", "amount", "currency" }.
+   - Only treat the order as paid when status is "paid" AND order_id equals the saved order_id AND amount and currency equal the saved expected amount. Deliver the product exactly once (set fulfilled = true in the same step).
+   - If status is "pending", show "waiting for confirmation" and re-check every 5 seconds. Never trust the URL alone.
 
 RULES
 - The customer pays on Payfi's page, so do not build any payment form, wallet code or QR code.

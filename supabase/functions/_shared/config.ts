@@ -28,8 +28,10 @@ export const cfg = {
   maxBackoffSeconds: int("MAX_BACKOFF_SECONDS", 300),
   pollBatchSize: int("POLL_BATCH_SIZE", 20),
   pollBudgetSeconds: int("POLL_BUDGET_SECONDS", 50),
-  // Accept RPC block times this many seconds before locked_at (clock skew).
-  timeSlackSeconds: int("TIME_SLACK_SECONDS", 3600),
+  // Accept RPC block times this many seconds before locked_at (clock skew only). The address is shown to the customer
+  // only AFTER the lock, so a legitimate payment can never predate it. A long window would let an older payment of
+  // the same exact amount (to the same wallet) be credited to a new invoice.
+  timeSlackSeconds: int("TIME_SLACK_SECONDS", 180),
   // A payment up to this many USD cents ABOVE the locked amount is accepted, but only if no other invoice is
   // waiting on the same address (see mark_paid_sole_invoice). Underpayments are never accepted.
   toleranceUsdCents: int("TOLERANCE_USD_CENTS", 10),
